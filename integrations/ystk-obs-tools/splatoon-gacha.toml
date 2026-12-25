@@ -1,0 +1,55 @@
+# ystk-obs-tools の「連携」に Splatoon Gacha を足す定義。
+# ystk-obs-tools の links フォルダーへ置くと足され、消すと外れる。
+title = "スプラ3 ガチャ"
+url = "http://127.0.0.1:3000"
+state = "/api/state"
+page = "/dashboard"
+
+[[action]]
+label = "ガチャを回す"
+path = "/api/gacha"
+body = { source = "ystk-obs-tools" }
+primary = true
+
+[[action]]
+label = "結果を消す"
+path = "/api/gacha/clear"
+
+[[switch]]
+label = "オーバーレイ（演出と結果）"
+value = "/settings/overlayEnabled"
+path = "/api/settings"
+key = "overlayEnabled"
+
+[[switch]]
+label = "ウィジェット（いまのブキ）"
+value = "/settings/widgetEnabled"
+path = "/api/settings"
+key = "widgetEnabled"
+
+[[switch]]
+label = "インクの演出を省く"
+value = "/settings/skipAnimation"
+path = "/api/settings"
+key = "skipAnimation"
+
+[[info]]
+label = "状態"
+value = "/gacha/phase"
+text = { idle = "待機中", spinning = "抽選中", showing = "OBS に表示中" }
+
+[[info]]
+label = "結果"
+value = "/gacha/result/weapons/*/name"
+
+[[overlay]]
+name = "オーバーレイ"
+path = "/overlay"
+width = 1920
+height = 1080
+
+[[overlay]]
+name = "ウィジェット"
+path = "/widget"
+width = 1920
+height = 1080
