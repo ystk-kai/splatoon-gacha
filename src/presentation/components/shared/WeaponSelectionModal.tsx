@@ -228,7 +228,7 @@ const WeaponSelectionModal: React.FC<WeaponSelectionModalProps> = ({
               <div 
                 key={type} 
                 className="mb-6"
-                ref={(el) => weaponTypeRefs.current[type] = el}
+                ref={(el) => { weaponTypeRefs.current[type] = el; }}
               >
                 <div className="flex items-center mb-3">
                   <button

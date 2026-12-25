@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Weapon } from '@domain/entities/Weapon';
 import { Player } from '@domain/entities/Player';
-import { WeaponFilter } from '@domain/value-objects/WeaponFilter';
 import { GachaResult } from '@domain/value-objects/GachaResult';
 import { WeaponRepository } from '@infrastructure/repositories/WeaponRepository';
 import { ExecuteWeaponGacha } from '@application/use-cases/ExecuteWeaponGacha';

@@ -1,6 +1,6 @@
 import { Weapon } from '@domain/entities/Weapon';
 import { WeaponFilter } from '@domain/value-objects/WeaponFilter';
-import weaponsData from '../data/weapons.json';
+import weaponsData from '../../../web/data/weapons.json';
 
 export interface IWeaponRepository {
   findAll(): Promise<Weapon[]>;
