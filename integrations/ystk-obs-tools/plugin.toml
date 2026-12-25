@@ -1,0 +1,66 @@
+# ystk-obs-tools のプラグインの定義。書き方は ystk-obs-tools の docs/plugins.md。
+# npm run plugin が、版を package.json の値に替えて zip に入れる。
+format = 1
+id = "splatoon-gacha"
+name = "スプラ3 ガチャ"
+version = "@version@"
+description = "スプラトゥーン3 のブキをランダムに選び、OBS に出します。"
+# 開発中の npm start（3000 番）と取り合わないよう、別の番号にする。
+url = "http://127.0.0.1:3230"
+state = "/api/state"
+
+[run]
+command = "node.exe"
+args = ["app/plugin.cjs"]
+
+[tools]
+page = "/dashboard"
+
+[[tools.action]]
+label = "ガチャを回す"
+path = "/api/gacha"
+body = { source = "ystk-obs-tools" }
+primary = true
+
+[[tools.action]]
+label = "結果を消す"
+path = "/api/gacha/clear"
+
+[[tools.switch]]
+label = "オーバーレイの演出と結果を出す"
+value = "/settings/overlayEnabled"
+path = "/api/settings"
+key = "overlayEnabled"
+
+[[tools.switch]]
+label = "ウィジェットにいまのブキを出す"
+value = "/settings/widgetEnabled"
+path = "/api/settings"
+key = "widgetEnabled"
+
+[[tools.switch]]
+label = "インクの演出を省く"
+value = "/settings/skipAnimation"
+path = "/api/settings"
+key = "skipAnimation"
+
+[[tools.info]]
+label = "状態"
+value = "/gacha/phase"
+text = { idle = "待機中", spinning = "抽選中", showing = "OBS に表示中" }
+
+[[tools.info]]
+label = "結果"
+value = "/gacha/result/weapons/*/name"
+
+[[obs.source]]
+name = "オーバーレイ"
+path = "/overlay"
+width = 1920
+height = 1080
+
+[[obs.source]]
+name = "ウィジェット"
+path = "/widget"
+width = 1920
+height = 1080

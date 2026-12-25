@@ -10,7 +10,8 @@ const { createSettings, SettingsError } = require('./application/settings');
 const { createGachaService } = require('./application/gacha-service');
 const { createHub } = require('./http/hub');
 const { createGuard, publicGuard } = require('./http/guard');
-const { renderPage, buildAssets } = require('./http/pages');
+const { renderPage } = require('./http/pages');
+const { bundleClient, toAssets } = require('./http/build-assets');
 
 const STATUS = { busy: 409, nothing_to_redraw: 409, not_enough_weapons: 422, empty_pool: 422 };
 
@@ -21,12 +22,12 @@ function createApp({
   allowedHosts = [],
   cdnBaseUrl = '',
   logger = false,
+  assets = toAssets(bundleClient()),
   gacha: gachaOptions = {},
 }) {
   const catalog = createCatalog(weaponsData);
   const settings = createSettings({ catalog, store });
   const hub = createHub();
-  const assets = buildAssets();
 
   const gacha = createGachaService({
     ...gachaOptions,

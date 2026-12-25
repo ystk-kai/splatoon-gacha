@@ -1,38 +1,11 @@
-// 画面の外枠と、web/client を束ねた JS・CSS。外部の CDN には頼らない。
+// 画面の外枠。中身の JS・CSS は build-assets.js が束ねる。
 
-const path = require('path');
-const esbuild = require('esbuild');
-
-const CLIENT = path.join(__dirname, '../client');
 const PAGES = {
   dashboard: { title: 'ダッシュボード', body: '<div id="root"></div>', react: true },
   viewer: { title: '視聴者ガチャ', body: '<div id="root"></div>', react: true },
   overlay: { title: 'オーバーレイ', body: '<div id="ink" aria-hidden="true"></div><main id="stage"></main>' },
   widget: { title: 'ウィジェット', body: '<main id="slots"></main>' },
 };
-
-function buildAssets() {
-  const { outputFiles } = esbuild.buildSync({
-    entryPoints: Object.keys(PAGES).flatMap((name) => [
-      path.join(CLIENT, `${name}.${PAGES[name].react ? 'jsx' : 'js'}`),
-      path.join(CLIENT, `${name}.css`),
-    ]),
-    bundle: true,
-    minify: true,
-    write: false,
-    outdir: '/',
-    jsx: 'automatic',
-    target: ['chrome103'], // 古い OBS に入っているブラウザでも動く範囲
-    define: { 'process.env.NODE_ENV': '"production"' },
-    external: ['/fonts/*', '/images/*'],
-  });
-  return new Map(
-    outputFiles.map((file) => [
-      path.basename(file.path),
-      { body: Buffer.from(file.contents), type: file.path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8' },
-    ]),
-  );
-}
 
 const escapeAttribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -54,4 +27,4 @@ ${page.body}
 </html>`;
 }
 
-module.exports = { buildAssets, renderPage };
+module.exports = { PAGES, renderPage };

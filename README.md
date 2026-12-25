@@ -41,7 +41,15 @@ npm start
 
 ## ystk-obs-tools から操作する
 
-[integrations/ystk-obs-tools/splatoon-gacha.toml](integrations/ystk-obs-tools/splatoon-gacha.toml) を ystk-obs-tools の `links` フォルダーに置くと、「連携」のタブに抽選のボタンと表示の切り替えが出ます。ファイルを消すと外れます。
+ystk-obs-tools には、プラグインの zip として入れます。Node.js も同梱するので、使う PC にこのリポジトリは要りません。
+
+```bash
+npm run plugin   # dist-plugin/splatoon-gacha-<版>.zip を作る（初回だけ nodejs.org から node.exe を取得）
+```
+
+できた zip を ystk-obs-tools の「プラグイン」へドロップすると、起動・抽選・管理画面・OBS への配置がその画面でできます。プラグインは 3230 番で待ち受けるので、開発中の `npm start`（3000 番）と同時に動かせます。設定も別に保存します。
+
+定義は [integrations/ystk-obs-tools/plugin.toml](integrations/ystk-obs-tools/plugin.toml) です。
 
 ## 外部のツールから操作する
 

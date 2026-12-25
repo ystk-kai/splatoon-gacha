@@ -18,7 +18,8 @@ web/infrastructure/  設定の保存とトンネル
 web/http/            接続元の確認・WebSocket・画面の組み立て
 web/client/          各画面
 web/data/weapons.json  ブキのデータの正本（src/ もここを読む）
-integrations/        外部ツール用の定義ファイル
+integrations/        外部ツール用の定義ファイル（ystk-obs-tools のプラグイン）
+scripts/             プラグインの zip を作る処理
 ```
 
 ## コマンド
@@ -27,6 +28,7 @@ npm install
 npm start            # サーバーを起動
 npm run test:web     # サーバーと抽選のテスト
 npm run test:e2e     # ブラウザのテスト（初回は npm run install-playwright）
+npm run plugin       # ystk-obs-tools のプラグインの zip を dist-plugin/ に作る
 npm run test:run     # src/ のテスト（Vitest）
 npm run build        # src/ の型の確認とビルド
 npm run tauri:dev    # デスクトップアプリ

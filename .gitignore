@@ -170,3 +170,6 @@ test-results/
 
 # ダッシュボードで変えた設定
 web/.data/
+
+# プラグインの zip（npm run plugin）
+/dist-plugin
