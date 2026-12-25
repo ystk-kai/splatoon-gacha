@@ -1,0 +1,22 @@
+@import './base.css';
+
+html, body { height: 100%; background: transparent; overflow: hidden; }
+#ink { position: fixed; inset: 0; }
+.splash { position: absolute; translate: -50% -50%; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; animation: splash ease-out both; will-change: transform, opacity; }
+@keyframes splash {
+  from { transform: scale(.2); opacity: 0; }
+  30% { transform: scale(1); opacity: 1; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+#stage { position: fixed; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 34vw)); place-content: center; gap: 1.5vmin; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
+#stage[data-count='1'] { grid-template-columns: minmax(0, 40vw); }
+#stage.is-visible { visibility: visible; opacity: 1; transition: opacity .2s; }
+.card { min-width: 0; padding: 2vmin 2.5vmin; text-align: center; background: rgb(22 19 31 / .9); border-bottom: .8vmin solid var(--ink); border-radius: 1.6vmin; animation: arrive .4s ease-out both; }
+.card:last-child:nth-child(3) { grid-column: 1 / -1; justify-self: center; width: 34vw; }
+@keyframes arrive { from { transform: translateY(4vmin); opacity: 0; } }
+.card p, .card h2 { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.card .player { font-size: 3vmin; color: var(--ink-text); }
+.card img { width: 20vmin; height: 20vmin; object-fit: contain; }
+.card .weapon { font-size: 4vmin; font-weight: 400; }
+.card .kit { font-size: 2.2vmin; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }

@@ -1,0 +1,24 @@
+@font-face { font-family: Splatoon; src: url('/fonts/Splatoon1.ttf'); unicode-range: U+0000-303F, U+3100-33FF; }
+@font-face { font-family: Splatoon; src: url('/fonts/Splatoon2.ttf'); unicode-range: U+3040-30FF; }
+@font-face { font-family: Splatoon; src: url('/fonts/RowdyStd-EB.ttf'); unicode-range: U+3400-9FFF; }
+
+:root {
+  color-scheme: dark;
+  --ground: #16131f;
+  --panel: #211d2e;
+  --raised: #302a42;
+  --line: #51496a;
+  --control-line: #8379a3;
+  --text: #f6f3ff;
+  --muted: #c9c4d8;
+  --ink: #ff7a1a;
+  --on-ink: #16131f;
+  --ink-text: #ffb27a;
+  --good: #5ee08a;
+  --bad: #ff9d9d;
+  --font-body: 'Hiragino Sans', 'Yu Gothic Medium', 'Noto Sans JP', 'Noto Sans CJK JP', Meiryo, system-ui, sans-serif;
+  --font-display: Splatoon, var(--font-body);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: var(--font-display); color: var(--text); }

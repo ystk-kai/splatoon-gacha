@@ -167,3 +167,6 @@ vite.config.ts.timestamp-*
 # Playwright
 playwright-report/
 test-results/
+
+# ダッシュボードで変えた設定
+web/.data/

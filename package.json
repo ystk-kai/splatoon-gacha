@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:web": "node --test web/test/*.test.js",
+    "test:web": "node --test --test-timeout=10000 web/test/*.test.js",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
@@ -19,8 +19,8 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "tunnel": "lt --port 3000",
-    "dev:tunnel": "concurrently \"npm run dev\" \"npm run tunnel\""
+    "tunnel": "lt --port 3001",
+    "dev:tunnel": "concurrently \"npm run start\" \"npm run tunnel\""
   },
   "type": "commonjs",
   "devDependencies": {
@@ -35,9 +35,8 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
-    "@fastify/cors": "^8.0.0",
-    "@fastify/static": "^6.0.0",
-    "@fastify/websocket": "^7.0.0",
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
     "@tailwindcss/postcss": "^4.1.12",
     "@tauri-apps/api": "^2.8.0",
     "@types/react": "^19.1.12",
@@ -45,7 +44,8 @@
     "@vitejs/plugin-react": "^5.0.2",
     "autoprefixer": "^10.4.21",
     "dotenv": "^17.2.1",
-    "fastify": "^4.0.0",
+    "esbuild": "^0.25.12",
+    "fastify": "^5.12.10",
     "postcss": "^8.5.6",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

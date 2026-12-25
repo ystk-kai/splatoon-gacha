@@ -1,0 +1,101 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createCatalog } = require('../domain/weapon-catalog');
+const { createSettings } = require('../application/settings');
+const { createGachaService } = require('../application/gacha-service');
+
+const catalog = createCatalog(require('../data/weapons.json'));
+
+function setup(t, { overlay = false, saved = null, overlayTimeoutMs = 500 } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const store = { value: saved, load: () => store.value, save: (v) => { store.value = v; } };
+  const settings = createSettings({ catalog, store });
+  const sent = [];
+  const gacha = createGachaService({
+    catalog, settings, hasOverlay: () => overlay, broadcast: (m) => sent.push(m), spinMs: 100, overlayTimeoutMs,
+  });
+  return { settings, gacha, sent, store, tick: (ms) => t.mock.timers.tick(ms), types: () => sent.map((m) => m.type) };
+}
+
+test('オーバーレイがなければ、時間切れを待たずに結果を出す', (t) => {
+  const { gacha, tick, types } = setup(t);
+  gacha.spin();
+  assert.equal(gacha.getState().phase, 'spinning');
+  tick(100);
+  assert.equal(gacha.getState().phase, 'idle');
+  assert.equal(gacha.getState().result.count, 1);
+  assert.deepEqual(types(), ['gacha-started', 'gacha-completed', 'widget-update']);
+});
+
+test('オーバーレイがあれば演出の完了を待ち、違う ID の知らせは無視する', (t) => {
+  const { gacha, tick } = setup(t, { overlay: true });
+  const { gachaId, weapons } = gacha.spin();
+  tick(100);
+  assert.equal(gacha.getState().phase, 'showing');
+  assert.equal(gacha.getState().result, null, '演出が終わるまで結果を明かさない');
+  gacha.complete('other');
+  assert.equal(gacha.getState().phase, 'showing');
+  gacha.complete(gachaId);
+  assert.deepEqual(gacha.getState().result.weapons, weapons);
+});
+
+test('演出が終わらなければ時間切れで戻り、また回せる', (t) => {
+  const { gacha, tick, types } = setup(t, { overlay: true });
+  gacha.spin();
+  tick(100);
+  tick(500);
+  assert.ok(types().includes('gacha-failed'));
+  assert.doesNotThrow(() => gacha.spin());
+});
+
+test('回している間は二重に回せない', (t) => {
+  const { gacha } = setup(t);
+  gacha.spin();
+  assert.throws(() => gacha.spin(), { code: 'busy' });
+});
+
+test('引き直しは選んだ人だけを変え、ほかの人とは重ならない', (t) => {
+  const { gacha, settings, tick } = setup(t);
+  settings.update({ playerCount: 4 });
+  gacha.spin();
+  tick(100);
+  for (let i = 0; i < 50; i++) {
+    const before = gacha.getState().result.weapons;
+    gacha.spin({ players: [1, 3] });
+    tick(100);
+    const after = gacha.getState().result.weapons;
+    assert.equal(after[0], before[0]);
+    assert.equal(after[2], before[2]);
+    assert.notEqual(after[1].id, before[1].id);
+    assert.equal(new Set(after.map((w) => w.id)).size, 4);
+  }
+  for (const players of [[], [4], [-1], ['1'], [0.5]]) assert.throws(() => gacha.spin({ players }), { code: 'invalid_players' });
+});
+
+test('結果がないのに引き直すことはできない', (t) => {
+  const { gacha } = setup(t);
+  assert.throws(() => gacha.spin({ players: [0] }), { code: 'nothing_to_redraw' });
+});
+
+test('条件を省くと保存済みの設定で回る', (t) => {
+  const { gacha, settings } = setup(t);
+  settings.update({ gachaMode: 'special', filters: { special: 'kraken_royale' }, playerCount: 3 });
+  const { weapons } = gacha.spin();
+  assert.equal(weapons.length, 3);
+  assert.ok(weapons.every((w) => w.specialWeapon === 'テイオウイカ'));
+});
+
+test('設定は検証して保存し、壊れた項目だけを読み飛ばす', (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { settings, store } = setup(t, { saved: { playerCount: 9, widgetEnabled: false, unknown: 1 } });
+  assert.equal(settings.get().playerCount, 1);
+  assert.equal(settings.get().widgetEnabled, false);
+  for (const bad of [{ playerCount: 5 }, { playerCount: '2' }, { nope: true }, { __proto__: null, constructor: 1 }, { filters: { sub: 'x' } }, null, []]) {
+    assert.throws(() => settings.update(bad));
+  }
+  settings.update({ filters: { sub: 'torpedo' }, playerNames: ['あ'.repeat(30)] });
+  assert.equal(settings.get().filters.special, 'trizooka');
+  assert.equal(store.value.playerNames[0].length, 20);
+  settings.update({ selectedWeapons: catalog.weapons.map((w) => w.id) });
+  assert.equal(settings.get().selectedWeapons, null, '全選択は「全武器」として保存し、追加された武器も対象にする');
+});

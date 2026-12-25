@@ -1,60 +1,45 @@
-const fastify = require('fastify')({ logger: true });
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
-// サービスの初期化
-const { setupWebSocket, initializeGachaState } = require('./services/websocket');
-const { loadWeaponsData } = require('./services/weapons');
+const { createApp } = require('./app');
+const { createJsonStore } = require('./infrastructure/json-store');
+const { createTunnel } = require('./infrastructure/tunnel');
 
-// ルートの読み込み
-const setupApiRoutes = require('./routes/api');
-const setupDashboardRoute = require('./routes/dashboard');
-const setupViewerRoute = require('./routes/viewer');
-const setupOverlayRoute = require('./routes/overlay');
-const setupWidgetRoute = require('./routes/widget');
+const port = Number(process.env.PORT) || 3000;
+const publicPort = Number(process.env.PUBLIC_PORT) || port + 1;
+// 別の PC の OBS から使うときだけ、HOST=0.0.0.0 と ALLOWED_HOSTS=<この PC の IP> を設定する。
+const host = process.env.HOST || '127.0.0.1';
+const allowedHosts = (process.env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean);
 
-// CORS plugin
-fastify.register(require('@fastify/cors'), {
-  origin: true,
-});
+async function main() {
+  const tunnel = createTunnel();
+  const app = createApp({
+    store: createJsonStore(process.env.SETTINGS_FILE || path.join(__dirname, '.data/settings.json')),
+    tunnel,
+    allowedHosts,
+    cdnBaseUrl: process.env.CDN_BASE_URL || '',
+  });
+  await app.open.listen({ port: publicPort, host: '127.0.0.1' });
+  await app.control.listen({ port, host });
 
-// Static files plugin
-fastify.register(require('@fastify/static'), {
-  root: path.join(__dirname, 'public'),
-  prefix: '/',
-});
-
-// 武器データを読み込み
-loadWeaponsData();
-
-// ガチャ状態を初期化
-initializeGachaState();
-
-// WebSocket設定
-setupWebSocket(fastify);
-
-// APIルート設定
-setupApiRoutes(fastify);
-
-// ページルート設定
-setupDashboardRoute(fastify);
-setupViewerRoute(fastify);
-setupOverlayRoute(fastify);
-setupWidgetRoute(fastify);
-
-// サーバー起動
-const start = async () => {
-  try {
-    await fastify.listen({ port: 3000, host: '0.0.0.0' });
-    console.log('Server is running on http://localhost:3000');
-    console.log('Dashboard URL: http://localhost:3000/dashboard');
-    console.log('Viewer URL: http://localhost:3000/viewer');
-    console.log('OBS Overlay URL: http://localhost:3000/overlay');
-    console.log('OBS Widget URL: http://localhost:3000/widget');
-  } catch (err) {
-    fastify.log.error(err);
-    process.exit(1);
+  for (const [label, name] of [['ダッシュボード', 'dashboard'], ['OBS オーバーレイ', 'overlay'], ['OBS ウィジェット', 'widget']]) {
+    console.log(`${label}: http://localhost:${port}/${name}`);
   }
-};
+  console.log(`視聴者画面（トンネルで公開するのはこの待受だけ）: http://localhost:${publicPort}/viewer`);
 
-start();
+  let closing = false;
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, async () => {
+      if (closing) return;
+      closing = true;
+      await tunnel.stop().catch(() => {});
+      await app.close();
+      process.exit(0);
+    });
+  }
+}
+
+main().catch((error) => {
+  console.error(error.code === 'EADDRINUSE' ? `ポート ${error.port} は使用中です。PORT / PUBLIC_PORT で変えられます。` : error);
+  process.exit(1);
+});

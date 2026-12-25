@@ -1,0 +1,6 @@
+@import './app.css';
+
+.viewer { display: grid; gap: 20px; max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+.viewer h1 { text-align: center; }
+.viewer-action { position: sticky; bottom: 0; padding: 12px 0; background: var(--ground); }
+.viewer-action .button { width: 100%; }
