@@ -1,7 +1,7 @@
 // ダッシュボードの、プレイヤー 1 人分のカードと、手で決めるときのブキの一覧。
 
 import { useEffect, useRef, useState } from 'react';
-import { searchWeapons } from './components.jsx';
+import { Kit, searchWeapons } from './components.jsx';
 import { playerInk } from './overlay/palette.js';
 import { imageUrl, inkMask, weaponImage } from './shared.js';
 
@@ -50,7 +50,7 @@ function Splat({ index, palette }) {
   return <span ref={ref} className="player-splat" style={{ background: playerInk(palette, index).base }} />;
 }
 
-export function PlayerCard({ index, name, weapon, palette, joins, busy, drawing, canDraw, onName, onJoin, onChoose, onDraw, onRemove }) {
+export function PlayerCard({ catalog, index, name, weapon, palette, joins, busy, drawing, canDraw, onName, onJoin, onChoose, onDraw, onRemove }) {
   const who = name.trim() || `Player ${index + 1}`;
   return (
     <li className="player-card" data-testid="player-card" aria-label={who}>
@@ -61,7 +61,7 @@ export function PlayerCard({ index, name, weapon, palette, joins, busy, drawing,
       <div className="player-body">
         <PlayerName index={index} value={name} onSave={onName} />
         <p className="player-weapon">
-          {drawing ? '抽選中…' : weapon ? <><strong>{weapon.name}</strong><small>{weapon.subWeapon} / {weapon.specialWeapon}</small></> : 'ブキは決まっていません'}
+          {drawing ? '抽選中…' : weapon ? <><strong>{weapon.name}</strong><Kit catalog={catalog} weapon={weapon} /></> : 'ブキは決まっていません'}
         </p>
       </div>
       <div className="player-actions">

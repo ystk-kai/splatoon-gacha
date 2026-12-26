@@ -17,11 +17,13 @@
 .stage-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; }
 .stage-head .segmented { flex: 0 1 300px; }
 .stage-head legend { position: absolute; clip-path: inset(50%); }
-.player-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
-.player-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px 14px; align-content: start; padding: 14px; background: var(--ground); border-radius: 12px; }
-.player-art { position: relative; display: grid; place-items: center; width: 116px; height: 116px; padding: 0; background: none; border: 0; border-radius: 12px; cursor: pointer; }
+.stage { container-type: inline-size; }
+.player-cards { display: grid; gap: 12px; }
+.player-cards:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.player-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 8px 14px; padding: 14px; background: var(--ground); border-radius: 12px; }
+.player-art { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; align-self: center; padding: 0; background: none; border: 0; border-radius: 12px; cursor: pointer; }
 .player-art:disabled { cursor: default; }
-.player-art img { position: relative; object-fit: contain; transition: transform .12s; }
+.player-art img { position: relative; width: 90%; height: 90%; object-fit: contain; transition: transform .12s; }
 .player-art:hover:not(:disabled) img { transform: scale(1.06); }
 .player-splat { position: absolute; inset: 0; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .player-art[data-empty=true] .player-splat { opacity: .3; }
@@ -32,6 +34,26 @@ input.player-name:hover, input.player-name:focus { background: var(--panel); bor
 .player-weapon strong { display: block; color: var(--text); font: 400 1.1875rem/1.35 var(--font-display); }
 .player-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .player-join { display: flex; align-items: center; gap: 8px; min-height: 36px; flex-basis: 100%; font-size: .875rem; cursor: pointer; }
+/* 狭い窓（ystk-obs-tools に並べたときなど）でも 2 列のまま、カードの中を詰める */
+@container (max-width: 640px) {
+  .player-cards { gap: 8px; }
+  .player-card { grid-template-columns: 76px minmax(0, 1fr); gap: 6px 10px; padding: 10px; }
+  .player-weapon strong { font-size: 1.0625rem; }
+  .player-actions .button { padding-inline: 8px; }
+}
+@container (max-width: 480px) {
+  .player-cards:has(> :nth-child(2)) .player-card { grid-template: auto 1fr auto / minmax(0, 1fr); }
+  .player-cards:has(> :nth-child(2)) .player-art { width: 76px; justify-self: center; }
+  .player-cards:has(> :nth-child(2)) .player-body { align-self: start; }
+  .player-actions .button { flex: 1 1 auto; }
+  .player-join { flex-basis: auto; } /* 「外す」と同じ行に置く */
+}
+@container (max-width: 360px) {
+  .player-card { padding: 8px; }
+  .player-card .kit { font-size: .75rem; }
+  .player-card .kit > span { gap: 3px; }
+  .player-card .kit img { width: 18px; height: 18px; }
+}
 
 .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .picker-types { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
@@ -69,6 +91,6 @@ code { display: block; font-size: .875rem; color: var(--ink-text); }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .picker-types { flex-wrap: nowrap; overflow-x: auto; }
   .picker-types button { flex: none; }
-  
+  .layout section { padding: 14px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .switch input::after, .player-art img { transition: none; } }

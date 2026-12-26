@@ -49,11 +49,13 @@ input[type=text], input[type=search], select { width: 100%; min-height: 44px; pa
 .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px; }
 .result { background: var(--ground); border-radius: 10px; }
 .result-body { display: flex; align-items: center; gap: 12px; min-height: 128px; padding: 12px; }
-.result img { width: 88px; height: 88px; object-fit: contain; }
+.result-body > img { width: 88px; height: 88px; object-fit: contain; }
 .result-text { min-width: 0; line-height: 1.4; }
 .result-text strong { display: block; font: 400 1.1875rem/1.35 var(--font-display); }
 .result-player { color: var(--ink-text); font-weight: 700; }
-.result-kit { font-size: .875rem; color: var(--muted); }
+.kit { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .875rem; line-height: 1.4; font-weight: 400; color: var(--muted); }
+.kit > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.kit img { flex: none; width: 20px; height: 20px; object-fit: contain; }
 .is-spinning .result-body { justify-content: center; color: var(--muted); }
 
 .weapon-dialog { width: min(1000px, calc(100vw - 24px)); max-width: none; height: min(820px, calc(100dvh - 24px)); max-height: none; padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }

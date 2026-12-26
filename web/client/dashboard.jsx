@@ -133,7 +133,7 @@ function Dashboard() {
           </div>
           <ul className="player-cards">
             {players.map((i) => (
-              <PlayerCard key={i} index={i} name={settings.playerNames[i]} weapon={gacha.result?.weapons[i]} palette={gacha.palette}
+              <PlayerCard key={i} catalog={catalog} index={i} name={settings.playerNames[i]} weapon={gacha.result?.weapons[i]} palette={gacha.palette}
                 joins={settings.gachaPlayers[i]} busy={gacha.isSpinning} drawing={gacha.drawing.includes(i)} canDraw={chosen.length > 0}
                 onName={(name) => update({ playerNames: replaceAt(settings.playerNames, i, name) })}
                 onJoin={(on) => update({ gachaPlayers: replaceAt(settings.gachaPlayers, i, on) })}

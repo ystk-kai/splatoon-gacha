@@ -206,3 +206,25 @@ test('回している途中で止めると、画面もウィジェットも回�
   await expect(widget.locator('.is-spinning')).toHaveCount(0);
   await expect(widget.locator(`.slot img[src$="/${weapons[0].id}.png"]`)).toBeVisible();
 });
+
+test('狭い窓でも、プレイヤーのカードは 2 列のまま枠に収まる', async ({ page, request }) => {
+  const { weapons } = await (await request.get('/api/weapons')).json();
+  const longest = [...weapons].sort((a, b) => b.name.length - a.name.length).slice(0, 4);
+  await request.post('/api/settings', { data: { playerCount: 4 } });
+  for (const [player, { id }] of longest.entries()) await request.post('/api/gacha/assign', { data: { player, weaponId: id } });
+  for (const width of [360, 480, 640, 920, 921, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/dashboard');
+    const cards = page.getByTestId('player-card');
+    await expect(cards).toHaveCount(4);
+    await expect(cards.first().locator('.kit img')).toHaveCount(2);
+    const boxes = await cards.evaluateAll((nodes) => nodes.map((node) => {
+      const { top, right } = node.getBoundingClientRect();
+      const spills = [...node.querySelectorAll('.button, .kit > span, .player-weapon')].some((part) => part.getBoundingClientRect().right > right || part.scrollWidth > part.clientWidth + 1);
+      return { top, spills };
+    }));
+    expect(boxes[0].top, `${width}px`).toBe(boxes[1].top);
+    expect(boxes[2].top, `${width}px`).toBe(boxes[3].top);
+    expect(boxes.map((box) => box.spills), `${width}px`).toEqual([false, false, false, false]);
+  }
+});

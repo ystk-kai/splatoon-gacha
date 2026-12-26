@@ -47,7 +47,7 @@ function Viewer() {
     <main className="viewer">
       {logo}
       {!connected && <p className="message" role="status">再接続しています…</p>}
-      <Results gacha={gacha} />
+      <Results catalog={catalog} gacha={gacha} />
       {allowedGachaModes.length > 1 && (
         <Segmented legend="絞り込み" options={MODES.filter((m) => allowedGachaModes.includes(m.id))} value={mode} onChange={setChoice} />
       )}

@@ -65,8 +65,22 @@ export function FilterPicker({ catalog, mode, value, onChange, disabled }) {
   );
 }
 
+/** ブキのサブとスペシャル。 */
+export function Kit({ catalog, weapon }) {
+  return (
+    <span className="kit">
+      {MODES.filter(({ id }) => id === 'sub' || id === 'special').map(({ id, table, key, images }) => (
+        <span key={id}>
+          <img src={imageUrl(`${images}/${catalog[table].find((item) => item.name === weapon[key])?.id}.png`)} alt="" width="20" height="20" loading="lazy" />
+          <span>{weapon[key]}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** 視聴者画面の結果。ブキが決まっていない人は出さない。 */
-export function Results({ gacha }) {
+export function Results({ catalog, gacha }) {
   const { isSpinning, drawing, result } = gacha;
   if (!result && !isSpinning) return <p className="empty">まだ引いていません。回すとここに結果が出ます。</p>;
   const slots = Math.max(result?.weapons.length ?? 0, ...drawing.map((i) => i + 1));
@@ -83,7 +97,7 @@ export function Results({ gacha }) {
               <span className="result-text">
                 <span className="result-player">{result.playerNames[i]}</span>
                 <strong>{weapon.name}</strong>
-                <span className="result-kit">{weapon.subWeapon}<br />{weapon.specialWeapon}</span>
+                <Kit catalog={catalog} weapon={weapon} />
               </span>
             </span>
           </li>
@@ -146,7 +160,7 @@ export function WeaponDialog({ catalog, candidates, selected, onClose }) {
                     <label className="weapon-option">
                       <input type="checkbox" checked={ids.has(w.id)} onChange={(e) => change([w], e.target.checked)} />
                       <img src={weaponImage(w)} alt="" width="48" height="48" loading="lazy" />
-                      <span><strong>{w.name}</strong><small>{w.subWeapon} / {w.specialWeapon}</small></span>
+                      <span><strong>{w.name}</strong><Kit catalog={catalog} weapon={w} /></span>
                     </label>
                   </li>
                 ))}
