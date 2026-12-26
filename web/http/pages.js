@@ -4,7 +4,7 @@ const PAGES = {
   dashboard: { title: 'ダッシュボード', body: '<div id="root"></div>', react: true },
   viewer: { title: '視聴者ガチャ', body: '<div id="root"></div>', react: true },
   overlay: { title: 'オーバーレイ', body: '<canvas id="ink" aria-hidden="true"></canvas><main id="stage"></main>' },
-  widget: { title: 'ウィジェット', body: '<main id="slots"></main>' },
+  widget: { title: 'ウィジェット', body: '<canvas id="ink" aria-hidden="true"></canvas><main id="slots"></main>' },
 };
 
 const escapeAttribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

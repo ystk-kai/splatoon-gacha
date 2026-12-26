@@ -1,7 +1,7 @@
 // オーバーレイの演出のうち、見た目では気付きにくい壊れ方を確かめる。
 // 本物のサーバーで回し、演出の時間だけ時計を進めて飛ばす。
 
-const { test, expect } = require('./fixtures');
+const { test, expect, fakeGpu } = require('./fixtures');
 
 const LONGEST = ['order_charger_replica', 'order_slosher_replica', 'tenta_sorella_brella', 'order_stringer_replica'];
 
@@ -11,7 +11,7 @@ let errors;
 test.beforeEach(async ({ page, request }) => {
   await request.post('/api/gacha/clear', { data: {} });
   const saved = await request.post('/api/settings', {
-    data: { playerCount: 2, playerNames: ['', '', '', ''], gachaMode: 'weapon', selectedWeapons: null, overlayEnabled: true, skipAnimation: false },
+    data: { playerCount: 2, playerNames: ['', '', '', ''], gachaMode: 'weapon', selectedWeapons: null, excludedUnlocks: [], overlayEnabled: true, skipAnimation: false },
   });
   expect(saved.ok()).toBe(true);
   errors = [];
@@ -19,28 +19,9 @@ test.beforeEach(async ({ page, request }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-/**
- * 試験環境に GPU があるかどうかで結果が変わらないよう、GPU の状態を決めて開く。
- * real: GPU がある（試験環境ではソフトウェアで代わりに描かせる）、software: ソフトウェア描画しかない、none: WebGL が無い
- */
 async function openOverlay(page, { gpu = 'none' } = {}) {
   await page.clock.install();
-  await page.addInitScript((kind) => {
-    window.frames_ = 0;
-    const request = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (draw) => request((now) => { window.frames_++; draw(now); });
-    const { getContext } = HTMLCanvasElement.prototype;
-    HTMLCanvasElement.prototype.getContext = function patched(type, options) {
-      if (type === 'webgl2' && kind === 'none') return null;
-      return getContext.call(this, type, options && { ...options, failIfMajorPerformanceCaveat: false });
-    };
-    const { getParameter } = WebGL2RenderingContext.prototype;
-    WebGL2RenderingContext.prototype.getParameter = function patched(name) {
-      const { UNMASKED_RENDERER_WEBGL } = this.getExtension('WEBGL_debug_renderer_info') ?? {};
-      if (name !== UNMASKED_RENDERER_WEBGL) return getParameter.call(this, name);
-      return kind === 'real' ? 'ANGLE (Test GPU, Direct3D11)' : 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)';
-    };
-  }, gpu);
+  await fakeGpu(page, gpu);
   await page.goto('/overlay');
   await page.evaluate(() => document.fonts.ready);
 }

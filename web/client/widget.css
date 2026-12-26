@@ -3,17 +3,22 @@
 /* 演出の結果（overlay.css）と同じ、インクの上のステッカー。枠を持たず、ゲーム画面を隠さない */
 :root { --die-cut: #fff; --art: 116px; }
 html, body { background: transparent; overflow: hidden; }
+#ink { position: fixed; left: 0; bottom: 0; width: min(100vw, 820px); height: min(100vh, 300px); }
 #slots { position: fixed; left: 20px; bottom: 16px; display: flex; gap: 14px; }
 .slot { position: relative; width: 172px; text-align: center; --lean: -3deg; }
 .slot:nth-child(even) { --lean: 2.4deg; }
 .splat { position: absolute; left: 50%; top: calc(var(--art) / 2); width: 168px; height: 168px; margin: -84px; background: var(--ink-base); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .art { position: relative; display: block; width: var(--art); height: var(--art); margin: 0 auto; object-fit: contain; }
 .player { position: relative; width: fit-content; max-width: 100%; margin: -8px auto 0; padding: .24em .8em .3em; overflow: hidden; font-family: Splatoon, 'Yu Gothic', var(--font-body); font-size: 1.125rem; font-weight: 700; font-synthesis: none; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; color: var(--ground); background: var(--die-cut); clip-path: polygon(0 9%, 98.5% 0, 100% 90%, 1.2% 100%); transform: rotate(var(--lean)); }
+.is-inked .splat { visibility: hidden; }
 .is-spinning .art { visibility: hidden; }
+/* インクが弾けてから、ブキが飛び出す（widget-ink.js の SQUEEZE に合わせる） */
+.is-new .art { animation: pop .5s .15s cubic-bezier(.2, 1.9, .4, 1) backwards; }
+@keyframes pop { from { transform: scale(0) rotate(-14deg); } }
 .is-spinning .splat { animation: churn 1.1s ease-in-out infinite; }
 @keyframes churn {
   from { transform: rotate(0) scale(.72); }
   50% { transform: rotate(180deg) scale(.9); }
   to { transform: rotate(360deg) scale(.72); }
 }
-@media (prefers-reduced-motion: reduce) { .is-spinning .splat { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .is-spinning .splat, .is-new .art { animation: none; } }

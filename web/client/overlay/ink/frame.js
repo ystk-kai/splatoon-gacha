@@ -91,8 +91,10 @@ export class Frame {
    */
   drop(x, y, sx, sy, radius, ink, behind = false) {
     if (radius < 0.4) return;
-    const most = Math.min(1, (radius * 1.7) / (Math.hypot(sx, sy) || 1));
-    (behind ? this.dropsBack : this.dropsFront).add(x, y, x - sx * most, y - sy * most, radius, radius * 0.5, ink, 0);
+    const speed = Math.hypot(sx, sy);
+    const most = Math.min(1, (radius * 1.7) / (speed || 1));
+    const thin = 0.5 * Math.min(1, speed / (radius * 1.2)); // 短い尾を急に細らせると、段が付いて丸く見えない
+    (behind ? this.dropsBack : this.dropsFront).add(x, y, x - sx * most, y - sy * most, radius, radius * (1 - thin), ink, 0);
   }
 
   coat(x, y, half, tone) {

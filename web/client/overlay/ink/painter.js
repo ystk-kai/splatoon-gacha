@@ -93,6 +93,11 @@ export function createPainter(canvas, { onLost, onRestored }) {
       frame.clear();
       scene.draw(frame, now);
       renderer.render(frame, now);
+      // 動き終わった場面は、最後の絵を残したまま止まる。次の start で動き出す
+      if (scene.isSettled?.(now)) {
+        cancelAnimationFrame(request);
+        request = 0;
+      }
     } catch (error) {
       // 絵が描けなくても、結果は DOM で出す
       console.error(error);
@@ -104,7 +109,7 @@ export function createPainter(canvas, { onLost, onRestored }) {
     get renderer() {
       return renderer;
     },
-    /** 描き始める。next は { draw(frame, now), isCalm(now) }。 */
+    /** 描き始める。next は { draw(frame, now), isCalm(now), isSettled?(now) }。 */
     start(next, inks, nextLayout) {
       if (!renderer) return false;
       if (!request) quality = Math.max(0, quality - 1); // 前の抽選で下げた画質を 1 段戻して、様子を見る
