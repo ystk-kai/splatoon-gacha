@@ -87,6 +87,7 @@ export function createRenderer(canvas) {
     if (uniforms.uDepth) gl.uniform1f(uniforms.uDepth, view.unit * body.depth);
     if (uniforms.uReach) gl.uniform1f(uniforms.uReach, view.unit * body.reach);
     if (uniforms.uPixel) gl.uniform1f(uniforms.uPixel, 1 / view.scale);
+    if (uniforms.uFlat) gl.uniform1fv(uniforms.uFlat, frame.flat);
     if (uniforms.uBase) {
       gl.uniform3fv(uniforms.uBase, tones.base);
       gl.uniform3fv(uniforms.uDeep, tones.deep);

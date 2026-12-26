@@ -70,6 +70,7 @@ export class Frame {
     this.arts = []; // ブキの絵
     this.dropsBack = new Batch(260); // ブキの後ろの滴
     this.dropsFront = new Batch(420);
+    this.flat = new Float32Array(4); // 色ごとの平らさ。1 で単色になる
     this.clear();
   }
 
@@ -80,6 +81,7 @@ export class Frame {
     this.arts.length = 0;
     this.dropsBack.length = 0;
     this.dropsFront.length = 0;
+    this.flat.fill(0);
     this.shakeX = 0;
     this.shakeY = 0;
     this.flow = [0, 0, 0, 0]; // 面の模様の引き伸ばし方（shaders.js の uFlow）

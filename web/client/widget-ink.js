@@ -1,4 +1,5 @@
 // ウィジェットのインク。演出と同じ描き方で、抽選中は沸き立つ玉、決まると弾けて染みになる。
+// 落ち着くと、つやと影が引いて単色になる。小さく出し続ける間は、質感よりブキの読みやすさを優先する。
 // 出し続ける画面なので、動きが収まったら最後の絵を残して描画を止める。
 
 import { createLibrary, DECOYS } from './overlay/ink/library.js';
@@ -13,11 +14,22 @@ const MORPH = 430; // 影が変わる間隔。演出より遅くして、画面�
 const SQUEEZE = 150; // 弾ける前に縮む時間
 const LIVELY = 1500; // 弾けてから、揺れが弱まり始めるまで
 const SETTLE = 2000; // 揺れが弱まって止まるまで
+const FLATTEN = 850; // 弾けてから、つやが引き始めるまで
+const FLATTENING = 550; // つやが引き切るまで
+const SWELL = 240; // 抽選が始まって、つやが戻るまで
 const FLIGHT = 620; // 滴が飛ぶ時間
 
 /** 揺れと垂れの時刻。最後はなめらかに止まるので、描画を止めても気付かれない。 */
 const calmDown = (t) => Math.min(t, LIVELY) + (SETTLE / 2) * easeOut(span(t, LIVELY, SETTLE), 2);
 const RESTED = calmDown(Infinity);
+
+/** 平らさ。つやが引く途中で次の動きが始まっても飛ばないよう、始まりの値から戻す。 */
+function flatAt({ state, since, flatFrom }, now) {
+  const t = now - since;
+  if (state === 'ball') return flatFrom * (1 - easeInOut(span(t, 0, SWELL)));
+  if (t < SQUEEZE) return flatFrom * (1 - span(t, 0, SQUEEZE));
+  return easeInOut(span(t - SQUEEZE, FLATTEN, FLATTENING));
+}
 
 /** 1 人分のインク。seed が変わると、違う形の染みになる。 */
 function createPool(player, seed) {
@@ -107,7 +119,9 @@ export function createWidgetInk(canvas, { onReady }) {
     isCalm: () => false,
     isSettled: (now) => [...pools.values()].every(({ state, since }) => state === 'stain' && now - since > LIVELY + SETTLE + SQUEEZE),
     draw(frame, now) {
-      for (const { spot, pool, old, wasBall, state, since } of pools.values()) {
+      for (const [player, entry] of pools) {
+        const { spot, pool, old, wasBall, state, since } = entry;
+        frame.flat[player] = flatAt(entry, now);
         const t = now - since;
         if (state === 'ball') {
           const p = easeInOut(span(t, 0, GATHER));
@@ -152,13 +166,14 @@ export function createWidgetInk(canvas, { onReady }) {
         const spot = { x, y, r };
         unit = r / 12.5;
         const state = spinning && !still ? 'ball' : 'stain';
+        const flatFrom = before ? flatAt(before, now) : 0;
         if (before && before.state === state && before.seed === seed) {
           before.spot = spot;
         } else if (state === 'ball') {
-          pools.set(player, { spot, seed, state, since: now, pool: before?.pool ?? createPool(player, seed) });
+          pools.set(player, { spot, seed, state, flatFrom, since: now, pool: before?.pool ?? createPool(player, seed) });
         } else {
           pools.set(player, {
-            spot, seed, state, since: still || fresh ? rested : now, pool: createPool(player, seed),
+            spot, seed, state, flatFrom, since: still || fresh ? rested : now, pool: createPool(player, seed),
             old: before?.pool, wasBall: before?.state === 'ball' ? now - before.since : null,
           });
         }

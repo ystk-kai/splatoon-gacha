@@ -21,6 +21,24 @@ const settled = (page) => expect.poll(async () => {
   await page.waitForTimeout(400);
   return (await frames(page)) - before;
 }, { timeout: 15_000 }).toBe(0);
+/** インクのうち、地の色そのままの画素の割合。つやと影が無ければ、縁を除いて 1 に近い。 */
+const flatness = async (page) => page.evaluate(async (data) => {
+  const image = new Image();
+  image.src = `data:image/png;base64,${data}`;
+  await image.decode();
+  const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+  context.drawImage(image, 0, 0);
+  const bases = [...document.querySelectorAll('.slot')].map((slot) => slot.style.getPropertyValue('--ink-base').match(/\w\w/g).map((hex) => parseInt(hex, 16)));
+  const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+  let solid = 0;
+  let same = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i + 3] < 255) continue;
+    solid++;
+    if (bases.some((base) => base.every((value, at) => Math.abs(value - pixels[i + at]) <= 2))) same++;
+  }
+  return same / solid;
+}, (await ink(page)).toString('base64'));
 const ink = (page) => page.locator('#ink').screenshot({ omitBackground: true });
 
 test('抽選中とブキが変わったときだけインクが動き、収まると絵を残して止まる', async ({ page, request }) => {
@@ -35,6 +53,7 @@ test('抽選中とブキが変わったときだけインクが動き、収ま�
   await settled(page);
   const first = await ink(page);
   expect(first.equals(blank)).toBe(false);
+  expect(await flatness(page)).toBeGreaterThan(0.95); // 落ち着いたら、つやも影も無い
 
   // 名前を変えただけでは、弾けない
   await request.post('/api/settings', { data: { playerNames: ['あ', '', '', ''] } });
@@ -51,8 +70,10 @@ test('抽選中とブキが変わったときだけインクが動き、収ま�
   await expect(page.locator('.is-spinning')).toHaveCount(1);
   const before = await frames(page);
   await expect.poll(() => frames(page)).toBeGreaterThan(before + 2);
+  await expect.poll(() => flatness(page)).toBeLessThan(0.8); // 抽選中は、つやが戻る
   await expect(page.locator('.is-spinning')).toHaveCount(0, { timeout: 12_000 });
   await settled(page);
+  expect(await flatness(page)).toBeGreaterThan(0.95);
 
   await request.post('/api/gacha/clear', { data: {} });
   await expect(page.locator('.slot')).toHaveCount(0);

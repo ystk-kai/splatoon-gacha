@@ -190,6 +190,7 @@ uniform vec3 uBase[4];
 uniform vec3 uDeep[4];
 uniform vec3 uBright[4];
 uniform float uShadow;
+uniform float uFlat[4]; // 1 で、つやも影も無い単色になる
 void main() {
   vec4 at = fieldAt(vPoint);
   vec4 above = fieldAt(vPoint - vec2(.35, .8) * uDepth * .5);
@@ -201,14 +202,14 @@ void main() {
   vec3 color = vec3(0.);
   float alpha = 0.;
   for (int i = 3; i >= 0; i--) {
-    float dark = smoothstep(uDepth * .28, -uDepth * .5, above[i]) * uShadow;
+    float dark = smoothstep(uDepth * .28, -uDepth * .5, above[i]) * uShadow * (1. - uFlat[i]);
     color *= 1. - dark;
     alpha += dark * (1. - alpha);
     vec2 slope = vec2(dx[i], dy[i]);
     float cover = clamp(.5 - at[i] / (max(length(slope), .5) * uPixel * 1.2), 0., 1.);
     if (cover <= 0.) continue;
     vec3 normal = surface(slope, -at[i], wave);
-    color = mix(color, shade(normal, uBase[i], uDeep[i], uBright[i], 1.), cover);
+    color = mix(color, mix(shade(normal, uBase[i], uDeep[i], uBright[i], 1.), uBase[i], uFlat[i]), cover);
     alpha = mix(alpha, 1., cover);
   }
   outColor = vec4(color, alpha);
@@ -235,6 +236,7 @@ uniform vec3 uBase[4];
 uniform vec3 uDeep[4];
 uniform vec3 uBright[4];
 uniform float uPixel;
+uniform float uFlat[4];
 out vec4 outColor;
 void main() {
   vec2 axis = vSegment.zw - vSegment.xy, p = vPoint - vSegment.xy;
@@ -247,7 +249,8 @@ void main() {
   vec2 tilt = away / max(far, .001) * min(far / radius, 1.) * .93;
   vec3 normal = vec3(tilt, sqrt(1. - dot(tilt, tilt)));
   int ink = int(vShape.z + .5);
-  outColor = vec4(shade(normal, uBase[ink], uDeep[ink], uBright[ink], smoothstep(1.5, 4., radius / uPixel)), 1.) * cover;
+  vec3 color = shade(normal, uBase[ink], uDeep[ink], uBright[ink], smoothstep(1.5, 4., radius / uPixel));
+  outColor = vec4(mix(color, uBase[ink], uFlat[ink]), 1.) * cover;
 }`;
 
 /** ブキの絵。256px の素材を大きく出すので、ぼけないように補間し、白いフチの輪郭を立て直す。 */
