@@ -54,17 +54,27 @@ test('対象がちょうど人数分でも、並びは毎回同じにならな�
   assert.ok(orders.size > 5);
 });
 
-test('1 人分の抽選では武器種が均等に出る', () => {
-  for (const allowDuplicates of [false, true]) {
-    const counts = {};
-    const n = 11000;
-    for (let i = 0; i < n; i++) {
-      const [{ type }] = draw(data.weapons, 1, { allowDuplicates });
-      counts[type] = (counts[type] || 0) + 1;
+test('ブキ種の本数に関係なく、どのブキも同じ確率で出る', () => {
+  for (const [count, allowDuplicates] of [[1, false], [4, false], [4, true]]) {
+    const counts = new Map(data.weapons.map((w) => [w.id, 0]));
+    const rounds = 60_000 / count;
+    const first = {};
+    for (let i = 0; i < rounds; i++) {
+      const drawn = draw(data.weapons, count, { allowDuplicates });
+      for (const { id } of drawn) counts.set(id, counts.get(id) + 1);
+      first[drawn[0].type] = (first[drawn[0].type] || 0) + 1;
     }
-    // 期待値 1000、標準偏差は約 30。±200 は 6σ を超える
-    for (const { id } of data.types) assert.ok(Math.abs(counts[id] - n / 11) < 200, `${id}: ${counts[id]}`);
+    // 期待値は約 345、標準偏差は約 19。6σ を超えたら偏っている
+    const expected = 60_000 / 174;
+    for (const [id, n] of counts) assert.ok(Math.abs(n - expected) < 6 * Math.sqrt(expected), `${count}人 ${id}: ${n}`);
+    // 人の順番でも偏らない。シューターは 174 種のうち 40 種
+    const shooter = (rounds * 40) / 174;
+    assert.ok(Math.abs(first.shooter - shooter) < 6 * Math.sqrt(shooter), `${count}人の 1 人目: ${first.shooter}`);
   }
+});
+
+test('全ブキから 4 人分を重複なしで引くと、ブキ種が重ならない', () => {
+  for (let i = 0; i < 2000; i++) assert.equal(new Set(draw(data.weapons, 4).map((w) => w.type)).size, 4);
 });
 
 test('入手に条件があるブキは、条件ごとにまとめて省ける', () => {
