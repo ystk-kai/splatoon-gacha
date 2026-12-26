@@ -183,3 +183,43 @@ test('設定は検証して保存し、壊れた項目だけを読み飛ばす',
   settings.update({ selectedWeapons: catalog.weapons.map((w) => w.id) });
   assert.equal(settings.get().selectedWeapons, null, '全選択は「全武器」として保存し、追加された武器も対象にする');
 });
+
+test('1 人を外すと、残った人の名前・ブキ・参加の設定がついたまま詰まり、人数を戻すと同じ名前で戻る', (t) => {
+  const { gacha, settings, tick } = setup(t);
+  settings.update({ playerCount: 4, playerNames: ['A', 'B', 'C', 'D'], gachaPlayers: [true, true, false, true] });
+  const [a, b, c, d] = catalog.weapons;
+  [a, b, c, d].forEach((w, i) => gacha.assign(i, w.id));
+
+  settings.update(gacha.removePlayer(1));
+  gacha.refresh();
+  assert.deepEqual(gacha.getState().result.playerNames, ['A', 'C', 'D']);
+  assert.deepEqual(gacha.getState().result.weapons, [a, c, d]);
+  assert.deepEqual(settings.get().gachaPlayers, [true, false, true, true]);
+
+  settings.update(gacha.removePlayer(0));
+  gacha.refresh();
+  assert.deepEqual(settings.get().playerNames, ['C', 'D', 'A', 'B']);
+  settings.update({ playerCount: 3 });
+  gacha.refresh();
+  assert.deepEqual(gacha.getState().result.playerNames, ['C', 'D', 'A'], '最後に抜けた人から戻る');
+  assert.deepEqual(gacha.getState().result.weapons, [c, d, null]);
+
+  for (const bad of [-1, 3, '0', undefined]) assert.throws(() => gacha.removePlayer(bad), { code: 'invalid_players' });
+  gacha.spin();
+  assert.throws(() => gacha.removePlayer(0), { code: 'busy' });
+  tick(100);
+  settings.update({ playerCount: 1 });
+  assert.throws(() => gacha.removePlayer(0), { code: 'last_player' });
+});
+
+test('全員で回し直すと、直前のブキは続けて出ない', (t) => {
+  const { gacha, settings, tick } = setup(t);
+  settings.update({ playerCount: 4, selectedWeapons: catalog.weapons.slice(0, 8).map((w) => w.id) });
+  let before = [];
+  for (let i = 0; i < 20; i++) {
+    const { weapons } = gacha.spin();
+    tick(100);
+    assert.ok(weapons.every((w) => !before.includes(w.id)));
+    before = weapons.map((w) => w.id);
+  }
+});

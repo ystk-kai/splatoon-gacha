@@ -103,6 +103,7 @@ function Dashboard() {
   const candidates = weaponsFor(catalog, mode, filter, settings.excludedUnlocks);
   const chosen = settings.selectedWeapons ? candidates.filter((w) => settings.selectedWeapons.includes(w.id)) : candidates;
   const players = Array.from({ length: settings.playerCount }, (_, i) => i);
+  const away = settings.playerNames[players.length]?.trim(); // 抜けた人。人数を増やすと、ここから戻る
   const joining = players.filter((i) => settings.gachaPlayers[i]).length;
   const short = joining === 0
     ? '全員がガチャに参加しない設定です。回すときは、だれかの「ガチャに参加」を入れてください。'
@@ -139,9 +140,13 @@ function Dashboard() {
                 onJoin={(on) => update({ gachaPlayers: replaceAt(settings.gachaPlayers, i, on) })}
                 onChoose={() => setPicking(i)}
                 onDraw={() => run(() => api('/api/gacha', { source: 'dashboard', players: [i] }))}
-                onRemove={() => assign(i, null)} />
+                onRemove={() => assign(i, null)}
+                onLeave={players.length > 1 ? () => run(() => api('/api/players/remove', { player: i })) : null} />
             ))}
           </ul>
+          {away && (
+            <button type="button" className="button is-small player-back" disabled={gacha.isSpinning} onClick={() => update({ playerCount: players.length + 1 })}>{away} を戻す</button>
+          )}
           <div className="actions">
             <button type="button" className="button is-primary is-large" data-testid="random-gacha-button"
               disabled={gacha.isSpinning || Boolean(short)} onClick={() => run(() => api('/api/gacha', { source: 'dashboard' }))}>

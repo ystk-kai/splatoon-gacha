@@ -163,7 +163,7 @@ test('ガチャをせずにブキを選ぶと、ウィジェットにすぐ出�
   await expect(widget.locator('.slot:not(.is-spinning)')).toHaveCount(3, { timeout: 12_000 });
   await expect(cards.nth(2).locator('strong')).toHaveText('スプラローラー');
 
-  await cards.nth(2).getByRole('button', { name: '外す' }).click();
+  await cards.nth(2).getByRole('button', { name: 'ブキを外す' }).click();
   await expect(widget.locator('.slot')).toHaveCount(2);
   await expect(cards.nth(2)).toContainText('ブキは決まっていません');
 });
@@ -227,4 +227,27 @@ test('狭い窓でも、プレイヤーのカードは 2 列のまま枠に収�
     expect(boxes[2].top, `${width}px`).toBe(boxes[3].top);
     expect(boxes.map((box) => box.spills), `${width}px`).toEqual([false, false, false, false]);
   }
+});
+
+test('抜けた人だけを外すと、残った人の名前とブキはそのままで、あとから戻せる', async ({ page, context, request }) => {
+  await request.post('/api/settings', { data: { playerCount: 4, playerNames: ['A', 'B', 'C', 'D'] } });
+  const { weapons } = await (await request.get('/api/weapons')).json();
+  for (let i = 0; i < 4; i++) await request.post('/api/gacha/assign', { data: { player: i, weaponId: weapons[i].id } });
+  const widget = await context.newPage();
+  await widget.goto('/widget');
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'B をメンバーから外す' }).click();
+
+  const cards = page.getByTestId('player-card');
+  await expect(cards).toHaveCount(3);
+  for (const [i, name, weapon] of [[0, 'A', weapons[0]], [1, 'C', weapons[2]], [2, 'D', weapons[3]]]) {
+    await expect(cards.nth(i).getByRole('textbox')).toHaveValue(name);
+    await expect(cards.nth(i).locator('.player-weapon strong')).toHaveText(weapon.name);
+  }
+  await expect(widget.locator('.player')).toHaveText(['A', 'C', 'D']);
+
+  await page.getByRole('button', { name: 'B を戻す' }).click();
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(3).getByRole('textbox')).toHaveValue('B');
+  await expect(widget.locator('.player')).toHaveText(['A', 'C', 'D']);
 });

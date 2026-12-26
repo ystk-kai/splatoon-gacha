@@ -50,10 +50,15 @@ function Splat({ index, palette }) {
   return <span ref={ref} className="player-splat" style={{ background: playerInk(palette, index).base }} />;
 }
 
-export function PlayerCard({ catalog, index, name, weapon, palette, joins, busy, drawing, canDraw, onName, onJoin, onChoose, onDraw, onRemove }) {
+export function PlayerCard({ catalog, index, name, weapon, palette, joins, busy, drawing, canDraw, onName, onJoin, onChoose, onDraw, onRemove, onLeave }) {
   const who = name.trim() || `Player ${index + 1}`;
   return (
     <li className="player-card" data-testid="player-card" aria-label={who}>
+      {onLeave && (
+        <button type="button" className="player-leave" disabled={busy} onClick={onLeave} aria-label={`${who} をメンバーから外す`} title="この人をメンバーから外す">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        </button>
+      )}
       <button type="button" className="player-art" data-empty={!weapon || drawing} disabled={busy} onClick={onChoose} aria-label={`${who} のブキを選ぶ`}>
         <Splat index={index} palette={palette} />
         {weapon && !drawing && <img src={weaponImage(weapon)} alt="" width="104" height="104" />}
@@ -67,7 +72,7 @@ export function PlayerCard({ catalog, index, name, weapon, palette, joins, busy,
       <div className="player-actions">
         <button type="button" className="button is-small" disabled={busy} onClick={onChoose}>{weapon ? 'ブキを変える' : 'ブキを選ぶ'}</button>
         <button type="button" className="button is-small" disabled={busy || !canDraw} onClick={onDraw}>{weapon ? '引き直す' : '1人だけ引く'}</button>
-        {weapon && <button type="button" className="button is-small is-quiet" disabled={busy} onClick={onRemove}>外す</button>}
+        {weapon && <button type="button" className="button is-small is-quiet" disabled={busy} onClick={onRemove} aria-label="ブキを外す" title="ブキを外す">外す</button>}
         <label className="player-join">
           <input type="checkbox" checked={joins} onChange={(e) => onJoin(e.target.checked)} />
           <span>ガチャに参加</span>

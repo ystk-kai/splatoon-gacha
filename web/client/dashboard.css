@@ -21,6 +21,10 @@
 .player-cards { display: grid; gap: 12px; }
 .player-cards:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .player-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 8px 14px; padding: 14px; background: var(--ground); border-radius: 12px; }
+.player-card { position: relative; }
+.player-leave { position: absolute; z-index: 1; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: none; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.player-leave:hover:not(:disabled) { background: var(--raised); color: var(--text); }
+.player-leave:disabled { opacity: .4; cursor: default; }
 .player-art { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; align-self: center; padding: 0; background: none; border: 0; border-radius: 12px; cursor: pointer; }
 .player-art:disabled { cursor: default; }
 .player-art img { position: relative; width: 90%; height: 90%; object-fit: contain; transition: transform .12s; }
@@ -28,7 +32,7 @@
 .player-splat { position: absolute; inset: 0; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .player-art[data-empty=true] .player-splat { opacity: .3; }
 .player-body { min-width: 0; align-self: center; }
-input.player-name { min-height: 40px; padding: 4px 10px; margin-left: -10px; width: calc(100% + 10px); background: none; border-color: transparent; font-weight: 700; text-overflow: ellipsis; }
+input.player-name { min-height: 40px; padding: 4px 10px; margin-left: -10px; width: calc(100% - 14px); background: none; border-color: transparent; font-weight: 700; text-overflow: ellipsis; }
 input.player-name:hover, input.player-name:focus { background: var(--panel); border-color: var(--control-line); }
 .player-weapon { min-height: 68px; color: var(--muted); line-height: 1.4; }
 .player-weapon strong { display: block; color: var(--text); font: 400 1.1875rem/1.35 var(--font-display); }
@@ -45,6 +49,7 @@ input.player-name:hover, input.player-name:focus { background: var(--panel); bor
   .player-cards:has(> :nth-child(2)) .player-card { grid-template: auto 1fr auto / minmax(0, 1fr); }
   .player-cards:has(> :nth-child(2)) .player-art { width: 76px; justify-self: center; }
   .player-cards:has(> :nth-child(2)) .player-body { align-self: start; }
+  .player-cards:has(> :nth-child(2)) .player-name { width: calc(100% + 10px); }
   .player-actions .button { flex: 1 1 auto; }
   .player-join { flex-basis: auto; } /* 「外す」と同じ行に置く */
 }

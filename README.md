@@ -5,7 +5,8 @@
 ![ダッシュボード](assets/dashboard.png)
 
 - ブキのデータは Ver. 12.0.1 の 174 種（`web/data/weapons.json`）
-- 1〜4 人分を一度に抽選し、1 人だけ引き直せる
+- 1〜4 人分を一度に抽選し、1 人だけ引き直せる。どのブキも同じ確率で出る
+- 抜けた人だけを外せる。ほかの人の名前とブキはそのままで、戻すと名前も戻る
 - ガチャをせずに、1 人ずつ手でブキを決めて OBS に出せる。「ガチャに参加」を外した人のブキは、回しても変わらない
 - サブ・スペシャル・ブキ種での絞り込みと、対象のブキの個別選択
 - 持っていない人がいるかもしれないブキ（サイド・オーダー、レイダース、ヒーローモードの報酬）をまとめて抽選から省く
@@ -66,6 +67,7 @@ npm run plugin   # dist-plugin/splatoon-gacha-<版>.zip を作る（初回だけ
 | `POST /api/gacha` | 抽選する。本文は `{}` でよく、保存済みの設定で回る。`players: [1]` で 2 人目だけ引く |
 | `POST /api/gacha/assign` | 1 人分のブキを手で決める。例: `{"player": 1, "weaponId": "…"}`（ID は `GET /api/weapons`）。`weaponId` が `null` なら外す |
 | `POST /api/gacha/stop` | 回している途中のガチャを取り消す。ブキは回す前のまま。回していなければ何もしない |
+| `POST /api/players/remove` | 1 人をメンバーから外し、後ろの人を前へ詰める。例: `{"player": 1}` |
 | `POST /api/gacha/clear` | 全員のブキを外す |
 | `POST /api/settings` | 設定の一部を変える。例: `{"overlayEnabled": false}` |
 

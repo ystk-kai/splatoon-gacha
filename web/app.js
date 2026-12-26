@@ -163,6 +163,7 @@ function createApp({
     gacha.assign(player, weaponId);
     return gacha.getState().result;
   });
+  control.post('/api/players/remove', async (request) => updateSettings(gacha.removePlayer(request.body?.player)));
   control.post('/api/gacha/stop', async () => ({ stopped: gacha.stop() }));
   control.post('/api/gacha/clear', async () => {
     gacha.clear();

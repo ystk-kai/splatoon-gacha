@@ -127,8 +127,8 @@ function createGachaService({
     const isReGacha = asked || indices.length < before.length;
 
     let pool = selectPool(catalog, { mode, filter, weaponIds, excludedUnlocks: saved.excludedUnlocks });
-    if (isReGacha && !allowDuplicates) {
-      // 引き直さない人が持っている武器と、いま持っている武器は外す。足りないときだけ自分の武器を戻す。
+    if (!allowDuplicates) {
+      // 引き直さない人が持っている武器と、いま持っている武器は外す。足りないときだけ、いまの武器を戻す。
       const kept = new Set(before.filter((w, i) => w && !indices.includes(i)).map((w) => w.id));
       const own = new Set(indices.map((i) => before[i]?.id));
       const withoutKept = pool.filter((w) => !kept.has(w.id));
@@ -168,6 +168,27 @@ function createGachaService({
     show(weapons);
   }
 
+  /**
+   * 1 人を抜き、後ろの人を前へ詰める。名前・ブキ・参加の設定は、その人についたまま動く。
+   * 抜けた人は残った人のすぐ後ろに置くので、人数を戻すと同じ名前で戻る。
+   */
+  function removePlayer(player) {
+    if (phase !== 'idle') throw new DrawError('busy', 'ガチャを回している途中です');
+    const count = playerCount();
+    if (!Number.isInteger(player) || player < 0 || player >= count) {
+      throw new DrawError('invalid_players', '外すプレイヤーの指定が正しくありません');
+    }
+    if (count === 1) throw new DrawError('last_player', '最後の 1 人は外せません');
+    const { playerNames, gachaPlayers } = settings.get();
+    const leave = (list) => {
+      const next = [...list];
+      next.splice(count - 1, 0, ...next.splice(player, 1));
+      return next;
+    };
+    if (current) current = { ...current, weapons: heldBy(current.weapons).filter((_, i) => i !== player) };
+    return { playerCount: count - 1, playerNames: leave(playerNames), gachaPlayers: leave(gachaPlayers) };
+  }
+
   function show(weapons) {
     if (weapons.every((weapon) => weapon === null)) return clear();
     current = { weapons, palette: current?.palette ?? ++palette };
@@ -192,6 +213,7 @@ function createGachaService({
   return {
     spin,
     assign,
+    removePlayer,
     complete,
     stop,
     clear,
