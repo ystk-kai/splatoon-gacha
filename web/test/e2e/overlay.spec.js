@@ -72,6 +72,11 @@ test('途中で止めると、溜めも結果も残らず、次の抽選が 1 �
 
   await spin(request);
   await expect(cards(page)).toHaveCount(2);
+  await request.post('/api/gacha/stop', { data: {} });
+  await expectClean(page, blank);
+
+  await spin(request);
+  await expect(cards(page)).toHaveCount(2);
   await request.post('/api/settings', { data: { overlayEnabled: false } });
   await expectClean(page, blank);
 

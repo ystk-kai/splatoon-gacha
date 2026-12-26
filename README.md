@@ -65,6 +65,7 @@ npm run plugin   # dist-plugin/splatoon-gacha-<版>.zip を作る（初回だけ
 | `GET /api/state` | 設定・抽選の状態・つながっている画面の数。`gacha.result.weapons` は人の順で、決まっていない人は `null` |
 | `POST /api/gacha` | 抽選する。本文は `{}` でよく、保存済みの設定で回る。`players: [1]` で 2 人目だけ引く |
 | `POST /api/gacha/assign` | 1 人分のブキを手で決める。例: `{"player": 1, "weaponId": "…"}`（ID は `GET /api/weapons`）。`weaponId` が `null` なら外す |
+| `POST /api/gacha/stop` | 回している途中のガチャを取り消す。ブキは回す前のまま。回していなければ何もしない |
 | `POST /api/gacha/clear` | 全員のブキを外す |
 | `POST /api/settings` | 設定の一部を変える。例: `{"overlayEnabled": false}` |
 

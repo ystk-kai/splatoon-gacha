@@ -147,8 +147,11 @@ function Dashboard() {
               disabled={gacha.isSpinning || Boolean(short)} onClick={() => run(() => api('/api/gacha', { source: 'dashboard' }))}>
               {gacha.isSpinning ? <span data-testid="gacha-spinner">ガチャ中…</span> : joining > 0 && joining < players.length ? `${joining}人でガチャを回す` : 'ガチャを回す'}
             </button>
-            {gacha.result && (
-              <button type="button" className="button is-quiet" disabled={gacha.isSpinning} onClick={() => run(() => api('/api/gacha/clear', {}))}>全員のブキを外す</button>
+            {gacha.isSpinning && (
+              <button type="button" className="button is-stop" onClick={() => run(() => api('/api/gacha/stop', {}))}>ガチャを止める</button>
+            )}
+            {gacha.result && !gacha.isSpinning && (
+              <button type="button" className="button is-quiet" onClick={() => run(() => api('/api/gacha/clear', {}))}>全員のブキを外す</button>
             )}
           </div>
           <p className="message" role="alert">{message || short}</p>

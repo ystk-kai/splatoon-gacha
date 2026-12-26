@@ -24,6 +24,10 @@ body = { source = "ystk-obs-tools" }
 primary = true
 
 [[tools.action]]
+label = "ガチャを止める"
+path = "/api/gacha/stop"
+
+[[tools.action]]
 label = "全員のブキを外す"
 path = "/api/gacha/clear"
 

@@ -92,7 +92,7 @@ test('公開用の待受には、操作画面も設定もない', async (t) => {
   for (const path of ['/dashboard', '/overlay', '/widget', '/api/state', '/api/tunnel/status', '/health']) {
     assert.equal((await call(openPort, path)).status, 404, path);
   }
-  for (const path of ['/api/settings', '/api/gacha', '/api/gacha/assign', '/api/gacha/clear', '/api/tunnel/start']) {
+  for (const path of ['/api/settings', '/api/gacha', '/api/gacha/assign', '/api/gacha/stop', '/api/gacha/clear', '/api/tunnel/start']) {
     assert.equal((await call(openPort, path, { body: {} })).status, 404, path);
   }
   const { ws } = socket(openPort, 'dashboard');

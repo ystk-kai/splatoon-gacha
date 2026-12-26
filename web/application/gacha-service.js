@@ -71,7 +71,7 @@ function createGachaService({
         message:
           reason === 'timeout'
             ? 'オーバーレイの演出が終わりませんでした。OBS のブラウザソースを確認して、もう一度回してください。'
-            : 'ガチャを中断しました。',
+            : 'ガチャを止めました。ブキは回す前のままです。',
       },
     });
   }
@@ -174,6 +174,13 @@ function createGachaService({
     broadcast(resultMessage());
   }
 
+  /** 回している途中のガチャを取り消す。ブキは回す前のまま残す。回していなければ何もしない。 */
+  function stop() {
+    const stopped = pending !== null;
+    fail('stopped');
+    return stopped;
+  }
+
   function clear() {
     clearTimer();
     pending = null;
@@ -186,6 +193,7 @@ function createGachaService({
     spin,
     assign,
     complete,
+    stop,
     clear,
     /** オーバーレイが演出中に切れたら、結果は残したまま終える。 */
     overlayGone() {

@@ -20,7 +20,7 @@ function Viewer() {
       onMessage: ({ type, data }) => {
         if (type === 'viewer-state') setState(data);
         if (type === 'gacha-started') setMessage('');
-        if (type === 'gacha-failed') setMessage('うまく回せませんでした。もう一度試してください。');
+        if (type === 'gacha-failed') setMessage(data.reason === 'stopped' ? '配信者がガチャを止めました。' : 'うまく回せませんでした。もう一度試してください。');
       },
     });
     return () => { clearTimeout(retry); socket.close(); };

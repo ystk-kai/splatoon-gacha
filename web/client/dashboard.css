@@ -12,7 +12,7 @@
 .layout section > * + * { margin-top: 16px; }
 .settings { display: grid; gap: 16px; }
 .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.actions .is-large { grid-column: 1 / -1; }
+.actions .is-large, .actions .is-stop { grid-column: 1 / -1; }
 
 .stage-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; }
 .stage-head .segmented { flex: 0 1 300px; }

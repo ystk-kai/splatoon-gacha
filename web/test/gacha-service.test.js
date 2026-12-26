@@ -48,6 +48,24 @@ test('演出が終わらなければ時間切れで戻り、また回せる', (t
   assert.doesNotThrow(() => gacha.spin());
 });
 
+test('途中で止めると、抽選中でも演出中でも回す前のブキに戻り、すぐ回せる', (t) => {
+  const { gacha, sent, tick, types } = setup(t, { overlay: true });
+  assert.equal(gacha.stop(), false);
+  assert.deepEqual(types(), [], '回していなければ何も知らせない');
+  gacha.assign(0, catalog.weapons[0].id);
+  for (const wait of [50, 150]) {
+    const { gachaId } = gacha.spin();
+    tick(wait);
+    assert.equal(gacha.getState().phase, wait === 50 ? 'spinning' : 'showing');
+    assert.equal(gacha.stop(), true);
+    assert.equal(sent.at(-1).data.reason, 'stopped');
+    gacha.complete(gachaId); // 止めたあとに届いた完了の知らせでは、確定しない
+    tick(1000);
+    assert.equal(gacha.getState().phase, 'idle');
+    assert.deepEqual(gacha.getState().result.weapons, [catalog.weapons[0]]);
+  }
+});
+
 test('回している間は二重に回せない', (t) => {
   const { gacha } = setup(t);
   gacha.spin();

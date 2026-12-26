@@ -186,3 +186,23 @@ test('持っていない人がいるブキを省くと、抽選の対象と一�
   expect(refused.status()).toBe(422);
   expect((await request.post('/api/gacha/assign', { data: { player: 0, weaponId: 'order_shot_replica' } })).ok()).toBe(true);
 });
+
+test('回している途中で止めると、画面もウィジェットも回す前のブキに戻る', async ({ page, context, request }) => {
+  const { weapons } = await (await request.get('/api/weapons')).json();
+  await request.post('/api/gacha/assign', { data: { player: 0, weaponId: weapons[0].id } });
+  const widget = await context.newPage();
+  await Promise.all([page.goto('/dashboard'), widget.goto('/widget')]);
+  const stop = page.getByRole('button', { name: 'ガチャを止める' });
+  await expect(widget.locator('.slot')).toHaveCount(1);
+  await expect(stop).toHaveCount(0);
+
+  await page.getByTestId('random-gacha-button').click();
+  await expect(widget.locator('.is-spinning')).toHaveCount(1);
+  await stop.click();
+  await expect(page.getByRole('alert')).toHaveText('ガチャを止めました。ブキは回す前のままです。');
+  await expect(stop).toHaveCount(0);
+  await expect(page.getByTestId('random-gacha-button')).toBeEnabled();
+  await expect(page.locator('.player-cards')).toContainText(weapons[0].name);
+  await expect(widget.locator('.is-spinning')).toHaveCount(0);
+  await expect(widget.locator(`.slot img[src$="/${weapons[0].id}.png"]`)).toBeVisible();
+});
