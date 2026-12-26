@@ -18,11 +18,13 @@ function createCatalog(data) {
   unique(data.specialWeapons, 'id', 'スペシャル');
   const subNames = unique(data.subWeapons, 'name', 'サブ');
   const specialNames = unique(data.specialWeapons, 'name', 'スペシャル');
+  const unlockIds = unique(data.unlocks, 'id', '入手条件');
   unique(data.weapons, 'id', '武器');
   unique(data.weapons, 'name', '武器');
   for (const weapon of data.weapons) {
     if (!typeIds.has(weapon.type)) throw new Error(`${weapon.name}: 不明な武器種 ${weapon.type}`);
     if (!subNames.has(weapon.subWeapon)) throw new Error(`${weapon.name}: 不明なサブ ${weapon.subWeapon}`);
+    if (weapon.unlock && !unlockIds.has(weapon.unlock)) throw new Error(`${weapon.name}: 不明な入手条件 ${weapon.unlock}`);
     if (!specialNames.has(weapon.specialWeapon)) throw new Error(`${weapon.name}: 不明なスペシャル ${weapon.specialWeapon}`);
   }
 

@@ -4,7 +4,7 @@ format = 1
 id = "splatoon-gacha"
 name = "Splatoon Gacha"
 version = "@version@"
-description = "スプラトゥーン3 のブキをランダムに選び、OBS に出します。"
+description = "スプラトゥーン3 のブキを、ガチャか手で決めて OBS に出します。"
 icon = "app/public/images/multiple_capsules.png"
 # 開発中の npm start（3000 番）と取り合わないよう、別の番号にする。
 url = "http://127.0.0.1:3230"
@@ -24,7 +24,7 @@ body = { source = "ystk-obs-tools" }
 primary = true
 
 [[tools.action]]
-label = "結果を消す"
+label = "全員のブキを外す"
 path = "/api/gacha/clear"
 
 [[tools.switch]]
@@ -51,7 +51,7 @@ value = "/gacha/phase"
 text = { idle = "待機中", spinning = "抽選中", showing = "OBS に表示中" }
 
 [[tools.info]]
-label = "結果"
+label = "ブキ"
 value = "/gacha/result/weapons/*/name"
 
 # 先に書いたものほど前面に出る。演出はウィジェットより前。

@@ -94,9 +94,53 @@ test('インクの色は、どの通知でも同じで、引き直しでは変�
   assert.notEqual(run().palette, first.palette, '全員分を引くと、次の色になる');
 });
 
-test('結果がないのに引き直すことはできない', (t) => {
-  const { gacha } = setup(t);
-  assert.throws(() => gacha.spin({ players: [0] }), { code: 'nothing_to_redraw' });
+test('ガチャをせずに、1 人ずつブキを決めて外せる', (t) => {
+  const { gacha, settings, sent, types } = setup(t, { overlay: true });
+  settings.update({ playerCount: 3 });
+  const [a, b] = catalog.weapons;
+  gacha.assign(2, a.id);
+  assert.deepEqual(types(), ['widget-update'], '演出は出さない');
+  assert.deepEqual(gacha.getState().result.weapons, [null, null, a]);
+  const { palette } = sent[0].data;
+  gacha.assign(0, b.id);
+  assert.equal(sent.at(-1).data.palette, palette, '人が増えても、出ている色は変えない');
+  settings.update({ playerCount: 4 });
+  gacha.refresh();
+  assert.deepEqual(gacha.getState().result.weapons, [b, null, a, null]);
+  for (const player of [4, -1, '0', undefined]) assert.throws(() => gacha.assign(player, a.id), { code: 'invalid_players' });
+  for (const id of ['nope', undefined, 1]) assert.throws(() => gacha.assign(0, id), { code: 'invalid_weapon' });
+  gacha.assign(0, null);
+  gacha.assign(2, null);
+  assert.equal(gacha.getState().result, null);
+  assert.equal(types().at(-1), 'gacha-state-reset');
+  gacha.spin();
+  assert.throws(() => gacha.assign(0, a.id), { code: 'busy' });
+});
+
+test('参加しない人のブキは、回しても変わらず、ほかの人とも重ならない', (t) => {
+  const { gacha, settings, sent, tick } = setup(t);
+  settings.update({ playerCount: 3, gachaPlayers: [true, false, true, true] });
+  const mine = catalog.weapons[0];
+  gacha.assign(1, mine.id);
+  const { palette } = sent[0].data;
+  for (let i = 0; i < 30; i++) {
+    const { players } = gacha.spin();
+    assert.deepEqual(players, [0, 2]);
+    const started = sent.at(-1).data;
+    assert.deepEqual([started.selectedPlayerIndices, started.palette], [[0, 2], palette]);
+    tick(100);
+    const { weapons } = gacha.getState().result;
+    assert.equal(weapons[1], mine);
+    assert.equal(new Set(weapons.map((w) => w.id)).size, 3);
+  }
+  // まだだれも持っていなくても、選んだ人だけ引ける
+  gacha.clear();
+  gacha.spin({ players: [1] });
+  tick(100);
+  assert.deepEqual(gacha.getState().result.weapons.map(Boolean), [false, true, false]);
+  settings.update({ gachaPlayers: [false, false, false, true] });
+  assert.throws(() => gacha.spin(), { code: 'no_players' });
+  assert.throws(() => settings.update({ gachaPlayers: [true] }));
 });
 
 test('条件を省くと保存済みの設定で回る', (t) => {

@@ -7,9 +7,11 @@ const MAX_NAME_LENGTH = 20;
 const DEFAULTS = {
   playerCount: 1,
   playerNames: ['', '', '', ''],
+  gachaPlayers: [true, true, true, true], // false の人は、回してもブキを変えない
   gachaMode: 'weapon',
   filters: { sub: 'splat_bomb', special: 'trizooka', 'weapon-type': 'shooter' },
   selectedWeapons: null, // null は「全武器」。武器が増えても自動で対象に入る
+  excludedUnlocks: [], // 抽選から省く入手条件。selectedWeapons とは別に持ち、選び直しても残す
   allowDuplicates: false,
   overlayEnabled: true,
   widgetEnabled: true,
@@ -23,14 +25,17 @@ class SettingsError extends Error {}
 const isBoolean = (value) => typeof value === 'boolean';
 
 function createSettings({ catalog, store }) {
+  const unlockIds = catalog.data.unlocks.map((unlock) => unlock.id);
   const validators = {
     playerCount: (v) => Number.isInteger(v) && v >= 1 && v <= 4,
     playerNames: (v) => Array.isArray(v) && v.length <= 4 && v.every((n) => typeof n === 'string'),
+    gachaPlayers: (v) => Array.isArray(v) && v.length === 4 && v.every(isBoolean),
     gachaMode: (v) => MODES.includes(v),
     filters: (v) =>
       v && typeof v === 'object' && !Array.isArray(v) &&
       Object.entries(v).every(([mode, id]) => mode in DEFAULTS.filters && catalog.resolveFilter(mode, id)),
     selectedWeapons: (v) => v === null || (Array.isArray(v) && v.every((id) => typeof id === 'string')),
+    excludedUnlocks: (v) => Array.isArray(v) && v.every((id) => unlockIds.includes(id)),
     allowDuplicates: isBoolean,
     overlayEnabled: isBoolean,
     widgetEnabled: isBoolean,
@@ -48,6 +53,7 @@ function createSettings({ catalog, store }) {
       const ids = [...new Set(v)].filter((id) => weaponIds.has(id));
       return ids.length === weaponIds.size ? null : ids;
     },
+    excludedUnlocks: (v) => unlockIds.filter((id) => v.includes(id)),
     allowedGachaModes: (v) => MODES.filter((mode) => v.includes(mode)),
   };
 

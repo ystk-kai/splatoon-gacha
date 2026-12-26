@@ -50,7 +50,6 @@ input[type=text], input[type=search], select { width: 100%; min-height: 44px; pa
 .result { background: var(--ground); border-radius: 10px; }
 .result-body { display: flex; align-items: center; gap: 12px; min-height: 128px; padding: 12px; }
 .result img { width: 88px; height: 88px; object-fit: contain; }
-.result:has(:checked) { box-shadow: inset 0 0 0 2px var(--ink); }
 .result-text { min-width: 0; line-height: 1.4; }
 .result-text strong { display: block; font: 400 1.1875rem/1.35 var(--font-display); }
 .result-player { color: var(--ink-text); font-weight: 700; }
@@ -58,7 +57,7 @@ input[type=text], input[type=search], select { width: 100%; min-height: 44px; pa
 .is-spinning .result-body { justify-content: center; color: var(--muted); }
 
 .weapon-dialog { width: min(1000px, calc(100vw - 24px)); max-width: none; height: min(820px, calc(100dvh - 24px)); max-height: none; padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-.weapon-dialog[open] { display: grid; grid-template-rows: auto 1fr auto; }
+.weapon-dialog[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .weapon-dialog::backdrop { background: rgb(0 0 0 / .7); }
 .weapon-dialog header, .weapon-dialog footer { padding: 16px; }
 .weapon-dialog footer { text-align: right; }

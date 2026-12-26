@@ -47,14 +47,14 @@ function Viewer() {
     <main className="viewer">
       {logo}
       {!connected && <p className="message" role="status">再接続しています…</p>}
-      <Results gacha={gacha} selected={[]} count={state.playerCount} />
+      <Results gacha={gacha} />
       {allowedGachaModes.length > 1 && (
         <Segmented legend="絞り込み" options={MODES.filter((m) => allowedGachaModes.includes(m.id))} value={mode} onChange={setChoice} />
       )}
       <FilterPicker catalog={catalog} mode={mode} value={filters[mode]} onChange={(id) => setFilters({ ...filters, [mode]: id })} />
       <div className="viewer-action">
-        <button type="button" className="button is-primary is-large" disabled={gacha.isSpinning || !connected} onClick={spin}>
-          {gacha.isSpinning ? 'ガチャ中…' : `${state.playerCount} 人分のガチャを回す`}
+        <button type="button" className="button is-primary is-large" disabled={gacha.isSpinning || !connected || state.drawCount === 0} onClick={spin}>
+          {gacha.isSpinning ? 'ガチャ中…' : `${state.drawCount} 人分のガチャを回す`}
         </button>
         <p className="message" role="alert">{message}</p>
       </div>

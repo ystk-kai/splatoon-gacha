@@ -13,7 +13,7 @@ const { createGuard, publicGuard } = require('./http/guard');
 const { renderPage } = require('./http/pages');
 const { buildId, bundleClient, toAssets } = require('./http/build-assets');
 
-const STATUS = { busy: 409, nothing_to_redraw: 409, not_enough_weapons: 422, empty_pool: 422 };
+const STATUS = { busy: 409, not_enough_weapons: 422, empty_pool: 422, no_players: 422 };
 
 function createApp({
   weaponsData = require('./data/weapons.json'),
@@ -50,8 +50,9 @@ function createApp({
   });
   // 視聴者に渡すのは、画面に出すものだけ。グローバル IP などトンネルの情報は含めない。
   const viewerState = () => {
-    const { viewerEnabled, allowedGachaModes, playerCount } = settings.get();
-    return { enabled: viewerEnabled, allowedGachaModes, playerCount, gacha: viewerEnabled ? gacha.getState() : null };
+    const { viewerEnabled, allowedGachaModes, playerCount, gachaPlayers } = settings.get();
+    const drawCount = gachaPlayers.slice(0, playerCount).filter(Boolean).length;
+    return { enabled: viewerEnabled, allowedGachaModes, drawCount, gacha: viewerEnabled ? gacha.getState() : null };
   };
   const build = buildId(assets);
   const displayState = () => {
@@ -130,10 +131,10 @@ function createApp({
     server.post('/api/viewer/gacha', async (request) => {
       const { viewerEnabled, allowedGachaModes } = settings.get();
       if (!viewerEnabled) throw new DrawError('viewer_disabled', '視聴者画面は現在使えません');
-      const { mode = 'weapon', filter, players } = request.body || {};
+      const { mode = 'weapon', filter } = request.body || {};
       if (!allowedGachaModes.includes(mode)) throw new DrawError('mode_not_allowed', 'このガチャモードは許可されていません');
-      // 対象武器と重複の扱いは、配信者の設定に従う。
-      return gacha.spin({ mode, filter, players, source: 'viewer' });
+      // だれの分を引くか、対象のブキ、重複の扱いは、配信者の設定に従う。
+      return gacha.spin({ mode, filter, source: 'viewer' });
     });
     return { server, page };
   }
@@ -156,6 +157,11 @@ function createApp({
   control.post('/api/gacha', async (request) => {
     const { mode, filter, weaponIds, allowDuplicates, players, source = 'api' } = request.body || {};
     return gacha.spin({ mode, filter, weaponIds, allowDuplicates, players, source: String(source).slice(0, 40) });
+  });
+  control.post('/api/gacha/assign', async (request) => {
+    const { player, weaponId } = request.body || {};
+    gacha.assign(player, weaponId);
+    return gacha.getState().result;
   });
   control.post('/api/gacha/clear', async () => {
     gacha.clear();

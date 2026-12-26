@@ -4,7 +4,7 @@ test.beforeEach(async ({ request }) => {
   await request.post('/api/gacha/clear', { data: {} });
   const saved = await request.post('/api/settings', {
     data: {
-      playerCount: 1, playerNames: ['', '', '', ''], gachaMode: 'weapon', selectedWeapons: null,
+      playerCount: 1, playerNames: ['', '', '', ''], gachaPlayers: [true, true, true, true], gachaMode: 'weapon', selectedWeapons: null, excludedUnlocks: [],
       overlayEnabled: true, widgetEnabled: true, skipAnimation: true, viewerEnabled: false,
     },
   });
@@ -18,7 +18,7 @@ test('回した結果が全画面にそろい、選んだ人だけ引き直せ�
   await Promise.all([dashboard.goto('/dashboard'), overlay.goto('/overlay'), widget.goto('/widget')]);
 
   await dashboard.getByRole('radio', { name: '4人' }).check();
-  const name = dashboard.getByLabel('1人目');
+  const name = dashboard.getByLabel('1人目の名前');
   await name.fill('<img src=x onerror=1>');
   await name.blur();
   await expect(widget.locator('.slot')).toHaveCount(0);
@@ -26,14 +26,13 @@ test('回した結果が全画面にそろい、選んだ人だけ引き直せ�
 
   await expect(overlay.locator('#stage.is-visible .card')).toHaveCount(4);
   await expect(overlay.locator('.player').first()).toHaveText('<img src=x onerror=1');
-  const names = dashboard.locator('.result strong');
+  const names = dashboard.locator('.player-weapon strong');
   await expect(names).toHaveCount(4, { timeout: 12_000 });
   await expect(widget.locator('.slot img')).toHaveCount(4);
   expect(dialogs).toEqual([]);
 
   const before = await names.allTextContents();
-  await dashboard.locator('.result input').nth(1).check();
-  await dashboard.getByRole('button', { name: /選んだ 1 人/ }).click();
+  await dashboard.getByTestId('player-card').nth(1).getByRole('button', { name: '引き直す' }).click();
   await expect(overlay.locator('#stage.is-visible .card')).toHaveCount(1);
   await expect(names).toHaveCount(4, { timeout: 12_000 });
   const after = await names.allTextContents();
@@ -56,12 +55,12 @@ test('絞り込みとブキの選択が抽選に効き、読み直しても残�
   await page.goto('/dashboard');
   await page.getByRole('radio', { name: 'スペシャル', exact: true }).check();
   await page.getByRole('radio', { name: 'テイオウイカ' }).check();
-  await expect(page.locator('.result-kit').first()).toBeHidden();
+  await expect(page.locator('.player-weapon small').first()).toBeHidden();
   await page.getByTestId('random-gacha-button').click();
-  await expect(page.locator('.result-kit')).toContainText('テイオウイカ', { timeout: 8000 });
+  await expect(page.locator('.player-weapon')).toContainText('テイオウイカ', { timeout: 8000 });
   await page.reload();
   await expect(page.getByRole('radio', { name: 'テイオウイカ' })).toBeChecked();
-  await expect(page.locator('.result-kit')).toContainText('テイオウイカ');
+  await expect(page.locator('.player-weapon')).toContainText('テイオウイカ');
 
   await page.getByRole('button', { name: '対象のブキを選ぶ' }).click();
   const dialog = page.getByRole('dialog');
@@ -86,6 +85,9 @@ for (const width of [360, 768, 1280]) {
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
     }
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'ブキを選ぶ', exact: true }).click();
+    expect(await page.getByRole('dialog').evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
 
@@ -127,4 +129,60 @@ test('演出とウィジェットで、同じ人のインクが同じ色にな�
   // 引き直した人も、前の色のまま
   expect(await spin({ players: [1, 3] }, 2)).toEqual([all[1], all[3]]);
   expect(await colors(widget, '.slot')).toEqual(all);
+});
+
+test('ガチャをせずにブキを選ぶと、ウィジェットにすぐ出る', async ({ page: dashboard, context, request }) => {
+  await request.post('/api/settings', { data: { playerCount: 3 } });
+  const widget = await context.newPage();
+  await Promise.all([dashboard.goto('/dashboard'), widget.goto('/widget')]);
+  const cards = dashboard.getByTestId('player-card');
+  const picker = dashboard.getByRole('dialog');
+
+  // ひらがなで探し、Enter で決める
+  await cards.nth(2).getByRole('button', { name: 'ブキを選ぶ', exact: true }).click();
+  await picker.getByRole('searchbox').fill('すぷらろーらー');
+  await picker.getByRole('searchbox').press('Enter');
+  await expect(picker).toBeHidden();
+  await expect(cards.nth(2).locator('strong')).toHaveText('スプラローラー');
+  await expect(widget.locator('.slot')).toHaveCount(1);
+  await expect(widget.locator('.slot .player')).toHaveText('Player 3');
+
+  // ブキ種で絞って押す
+  await cards.nth(0).getByRole('button', { name: 'ブキを選ぶ', exact: true }).click();
+  await expect(picker.getByText('最近選んだブキ')).toBeVisible();
+  await picker.getByRole('button', { name: 'チャージャー', exact: true }).click();
+  await picker.getByRole('button', { name: 'スプラチャージャー', exact: true }).click();
+  await expect(widget.locator('.slot')).toHaveCount(2);
+  const colors = (page, selector, style) => page.locator(selector).evaluateAll((nodes, key) => nodes.map((n) => getComputedStyle(n)[key]), style);
+  const onCards = await colors(dashboard, '.player-splat', 'backgroundColor');
+  expect(await colors(widget, '.splat', 'backgroundColor')).toEqual([onCards[0], onCards[2]]);
+
+  // 参加しない人のブキは、回しても残る
+  await cards.nth(2).getByRole('checkbox', { name: 'ガチャに参加' }).uncheck();
+  await dashboard.getByRole('button', { name: '2人でガチャを回す' }).click();
+  await expect(widget.locator('.slot:not(.is-spinning)')).toHaveCount(3, { timeout: 12_000 });
+  await expect(cards.nth(2).locator('strong')).toHaveText('スプラローラー');
+
+  await cards.nth(2).getByRole('button', { name: '外す' }).click();
+  await expect(widget.locator('.slot')).toHaveCount(2);
+  await expect(cards.nth(2)).toContainText('ブキは決まっていません');
+});
+
+test('持っていない人がいるブキを省くと、抽選の対象と一覧から消え、手では選べる', async ({ page, request }) => {
+  await page.goto('/dashboard');
+  await expect(page.locator('.pool')).toContainText('174 種が対象');
+  await page.getByRole('switch', { name: /オーダー系/ }).uncheck();
+  await page.getByRole('switch', { name: /PETシューター/ }).uncheck();
+  await expect(page.locator('.pool')).toContainText('161 種が対象');
+  await expect.poll(async () => (await (await request.get('/api/state')).json()).settings.excludedUnlocks).toEqual(['side-order', 'raiders']);
+
+  await page.getByRole('button', { name: '対象のブキを選ぶ' }).click();
+  await page.getByRole('searchbox').fill('オーダー');
+  await expect(page.locator('.weapon-list')).toContainText('合うブキはありません');
+  await page.getByRole('button', { name: 'この内容にする' }).click();
+  await expect(page.locator('.pool')).toContainText('161 種が対象');
+
+  const refused = await request.post('/api/gacha', { data: { weaponIds: ['order_shot_replica'] } });
+  expect(refused.status()).toBe(422);
+  expect((await request.post('/api/gacha/assign', { data: { player: 0, weaponId: 'order_shot_replica' } })).ok()).toBe(true);
 });

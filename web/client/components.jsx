@@ -10,11 +10,12 @@ export const MODES = [
 const modeOf = (id) => MODES.find((mode) => mode.id === id);
 
 /** モードと絞り込みに合うブキ。サーバー側の抽選と同じ条件で数えるために使う。 */
-export function weaponsFor(catalog, mode, filter) {
+export function weaponsFor(catalog, mode, filter, excludedUnlocks) {
   const { key, table } = modeOf(mode);
-  if (!key) return catalog.weapons;
+  const weapons = catalog.weapons.filter((weapon) => !excludedUnlocks.includes(weapon.unlock));
+  if (!key) return weapons;
   const entry = catalog[table].find((item) => item.id === filter);
-  return catalog.weapons.filter((weapon) => weapon[key] === (mode === 'weapon-type' ? filter : entry?.name));
+  return weapons.filter((weapon) => weapon[key] === (mode === 'weapon-type' ? filter : entry?.name));
 }
 
 export function Segmented({ legend, options, value, onChange, disabled }) {
@@ -64,34 +65,39 @@ export function FilterPicker({ catalog, mode, value, onChange, disabled }) {
   );
 }
 
-export function Results({ gacha, selected, onToggle, count = 1 }) {
-  const { isSpinning, redrawing, result } = gacha;
-  const slots = result?.weapons.length ?? count;
+/** 視聴者画面の結果。ブキが決まっていない人は出さない。 */
+export function Results({ gacha }) {
+  const { isSpinning, drawing, result } = gacha;
   if (!result && !isSpinning) return <p className="empty">まだ引いていません。回すとここに結果が出ます。</p>;
+  const slots = Math.max(result?.weapons.length ?? 0, ...drawing.map((i) => i + 1));
   return (
     <ul className="results" data-testid="current-weapon">
       {Array.from({ length: slots }, (_, i) => {
         const weapon = result?.weapons[i];
-        if (isSpinning && (redrawing.length === 0 || redrawing.includes(i))) {
-          return <li key={i} className="result is-spinning"><span className="result-body">抽選中…</span></li>;
-        }
+        if (drawing.includes(i)) return <li key={i} className="result is-spinning"><span className="result-body">抽選中…</span></li>;
         if (!weapon) return null;
         return (
           <li key={i} className="result">
-            <label className="result-body">
-              {onToggle && <input type="checkbox" checked={selected.includes(i)} disabled={isSpinning} onChange={() => onToggle(i)} aria-label={`${result.playerNames[i]} を引き直す`} />}
+            <span className="result-body">
               <img src={weaponImage(weapon)} alt="" width="88" height="88" />
               <span className="result-text">
                 <span className="result-player">{result.playerNames[i]}</span>
                 <strong>{weapon.name}</strong>
                 <span className="result-kit">{weapon.subWeapon}<br />{weapon.specialWeapon}</span>
               </span>
-            </label>
+            </span>
           </li>
         );
       })}
     </ul>
   );
+}
+
+/** 検索のために、全角と半角、ひらがなとカタカナ、大文字と小文字の違いをなくす。 */
+const fold = (text) => text.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/\s/g, '');
+export function searchWeapons(weapons, query) {
+  const needle = fold(query);
+  return needle ? weapons.filter((w) => [w.name, w.nameEn, w.subWeapon, w.specialWeapon].some((text) => fold(text).includes(needle))) : weapons;
 }
 
 /** 対象ブキの選択。開いている間の変更は、閉じるときにまとめて渡す。 */
@@ -102,9 +108,8 @@ export function WeaponDialog({ catalog, candidates, selected, onClose }) {
   const [query, setQuery] = useState('');
   useEffect(() => ref.current.showModal(), []);
 
-  const needle = query.trim().toLowerCase();
-  const shown = candidates.filter((w) =>
-    [w.name, w.nameEn, w.subWeapon, w.specialWeapon].some((text) => text.toLowerCase().includes(needle)));
+  const needle = query.trim();
+  const shown = searchWeapons(candidates, query);
   const change = (targets, on) => {
     const next = new Set(ids);
     for (const { id } of targets) on ? next.add(id) : next.delete(id);

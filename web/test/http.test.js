@@ -66,6 +66,9 @@ test('外部ツールから、状態の取得・表示の切り替え・ガチ�
   assert.equal((await call(port, '/health')).json.app, 'splatoon-gacha');
   assert.equal((await call(port, '/api/settings', { body: { widgetEnabled: false } })).status, 200);
   assert.equal((await call(port, '/api/state')).json.settings.widgetEnabled, false);
+  assert.equal((await call(port, '/api/gacha/assign', { body: { player: 0, weaponId: 'nope' } })).status, 400);
+  const assigned = await call(port, '/api/gacha/assign', { body: { player: 0, weaponId: (await call(port, '/api/weapons')).json.weapons[0].id } });
+  assert.equal(assigned.json.weapons.length, 1);
   const spin = await call(port, '/api/gacha', { body: {} });
   assert.equal(spin.status, 200);
   assert.equal(spin.json.weapons.length, 1);
@@ -89,7 +92,7 @@ test('公開用の待受には、操作画面も設定もない', async (t) => {
   for (const path of ['/dashboard', '/overlay', '/widget', '/api/state', '/api/tunnel/status', '/health']) {
     assert.equal((await call(openPort, path)).status, 404, path);
   }
-  for (const path of ['/api/settings', '/api/gacha', '/api/gacha/clear', '/api/tunnel/start']) {
+  for (const path of ['/api/settings', '/api/gacha', '/api/gacha/assign', '/api/gacha/clear', '/api/tunnel/start']) {
     assert.equal((await call(openPort, path, { body: {} })).status, 404, path);
   }
   const { ws } = socket(openPort, 'dashboard');

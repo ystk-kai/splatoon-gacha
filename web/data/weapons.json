@@ -182,6 +182,23 @@
       "name": "テイオウイカ"
     }
   ],
+  "unlocks": [
+    {
+      "id": "side-order",
+      "name": "オーダー系とオクタシューター",
+      "hint": "有料 DLC「サイド・オーダー」の報酬"
+    },
+    {
+      "id": "raiders",
+      "name": "PETシューター",
+      "hint": "別ソフト「レイダース」のクリア報酬"
+    },
+    {
+      "id": "hero-mode",
+      "name": "ヒーローシューター",
+      "hint": "ヒーローモードのクリア報酬"
+    }
+  ],
   "weapons": [
     {
       "id": "splattershot",
@@ -197,7 +214,8 @@
       "nameEn": "Hero Shot Replica",
       "type": "shooter",
       "subWeapon": "キューバンボム",
-      "specialWeapon": "ウルトラショット"
+      "specialWeapon": "ウルトラショット",
+      "unlock": "hero-mode"
     },
     {
       "id": "tentatek_splattershot",
@@ -213,7 +231,8 @@
       "nameEn": "Order Shot Replica",
       "type": "shooter",
       "subWeapon": "キューバンボム",
-      "specialWeapon": "ウルトラショット"
+      "specialWeapon": "ウルトラショット",
+      "unlock": "side-order"
     },
     {
       "id": "octo_shot_replica",
@@ -221,7 +240,8 @@
       "nameEn": "Octo Shot Replica",
       "type": "shooter",
       "subWeapon": "スプラッシュボム",
-      "specialWeapon": "トリプルトルネード"
+      "specialWeapon": "トリプルトルネード",
+      "unlock": "side-order"
     },
     {
       "id": "plastic_bottle_shot_replica",
@@ -229,7 +249,8 @@
       "nameEn": "Plastic-Bottle Shot Replica",
       "type": "shooter",
       "subWeapon": "スプラッシュボム",
-      "specialWeapon": "トリプルトルネード"
+      "specialWeapon": "トリプルトルネード",
+      "unlock": "raiders"
     },
     {
       "id": "glamorz_splattershot",
@@ -597,7 +618,8 @@
       "nameEn": "Order Blaster Replica",
       "type": "blaster",
       "subWeapon": "スプラッシュボム",
-      "specialWeapon": "ショクワンダー"
+      "specialWeapon": "ショクワンダー",
+      "unlock": "side-order"
     },
     {
       "id": "rapid_blaster",
@@ -685,7 +707,8 @@
       "nameEn": "Order Roller Replica",
       "type": "roller",
       "subWeapon": "カーリングボム",
-      "specialWeapon": "グレートバリア"
+      "specialWeapon": "グレートバリア",
+      "unlock": "side-order"
     },
     {
       "id": "flingza_roller",
@@ -789,7 +812,8 @@
       "nameEn": "Orderbrush Replica",
       "type": "brush",
       "subWeapon": "キューバンボム",
-      "specialWeapon": "ショクワンダー"
+      "specialWeapon": "ショクワンダー",
+      "unlock": "side-order"
     },
     {
       "id": "cometz_octobrush",
@@ -869,7 +893,8 @@
       "nameEn": "Order Charger Replica",
       "type": "charger",
       "subWeapon": "スプラッシュボム",
-      "specialWeapon": "キューインキ"
+      "specialWeapon": "キューインキ",
+      "unlock": "side-order"
     },
     {
       "id": "splat_charger_cam_o",
@@ -1045,7 +1070,8 @@
       "nameEn": "Order Slosher Replica",
       "type": "slosher",
       "subWeapon": "スプラッシュボム",
-      "specialWeapon": "トリプルトルネード"
+      "specialWeapon": "トリプルトルネード",
+      "unlock": "side-order"
     },
     {
       "id": "tri_slosher",
@@ -1189,7 +1215,8 @@
       "nameEn": "Order Splatling Replica",
       "type": "splatling",
       "subWeapon": "スプリンクラー",
-      "specialWeapon": "ホップソナー"
+      "specialWeapon": "ホップソナー",
+      "unlock": "side-order"
     },
     {
       "id": "heavy_edit_splatling",
@@ -1293,7 +1320,8 @@
       "nameEn": "Order Dualie Replicas",
       "type": "dualies",
       "subWeapon": "キューバンボム",
-      "specialWeapon": "カニタンク"
+      "specialWeapon": "カニタンク",
+      "unlock": "side-order"
     },
     {
       "id": "twinklez_splat_dualies",
@@ -1413,7 +1441,8 @@
       "nameEn": "Order Brella Replica",
       "type": "brella",
       "subWeapon": "スプリンクラー",
-      "specialWeapon": "トリプルトルネード"
+      "specialWeapon": "トリプルトルネード",
+      "unlock": "side-order"
     },
     {
       "id": "recycled_brella_24_mk_i",
@@ -1453,7 +1482,8 @@
       "nameEn": "Order Stringer Replica",
       "type": "stringer",
       "subWeapon": "ポイズンミスト",
-      "specialWeapon": "メガホンレーザー5.1ch"
+      "specialWeapon": "メガホンレーザー5.1ch",
+      "unlock": "side-order"
     },
     {
       "id": "bulbz_tri_stringer",
@@ -1549,7 +1579,8 @@
       "nameEn": "Order Splatana Replica",
       "type": "splatana",
       "subWeapon": "クイックボム",
-      "specialWeapon": "ショクワンダー"
+      "specialWeapon": "ショクワンダー",
+      "unlock": "side-order"
     },
     {
       "id": "stickerz_splatana_stamper",

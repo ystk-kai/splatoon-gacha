@@ -38,7 +38,7 @@ npm run tauri:dev    # デスクトップアプリ
 - 公開用の待受に、操作の API や設定・トンネルの情報を足さない（`web/test/http.test.js` で確かめている）
 - プレイヤー名は利用者の入力。`innerHTML` に入れない
 - ブキ・サブ・スペシャル・ブキ種の名前は `web/data/weapons.json` だけに書く。画面には `/api/weapons` で渡す
-- 外部ツールが使う道（`/health`・`/api/state`・`/api/gacha`・`/api/gacha/clear`・`/api/settings`）の形を変えるときは、`integrations/` も直す
+- 外部ツールが使う道（`/health`・`/api/state`・`/api/gacha`・`/api/gacha/assign`・`/api/gacha/clear`・`/api/settings`）の形を変えるときは、`integrations/` も直す
 - 画面の色は `web/client/base.css` のトークンから取る。装飾フォントは見出しとボタンと OBS 用の画面だけに使う
 
 ## コミットルール

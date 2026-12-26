@@ -26,8 +26,9 @@ function shuffle(items, randomInt) {
 /**
  * 条件に合う武器を絞り込む。filter は ID（sub: splat_bomb など）で受け取る。
  * weaponIds は対象武器の手動選択。null なら全武器を対象にする。
+ * excludedUnlocks は、持っていない人がいるので出さない入手条件（weapons.json の unlocks の ID）。
  */
-function selectPool(catalog, { mode = 'weapon', filter = null, weaponIds = null }) {
+function selectPool(catalog, { mode = 'weapon', filter = null, weaponIds = null, excludedUnlocks = [] }) {
   if (!MODES.includes(mode)) throw new DrawError('invalid_mode', `不明なガチャモードです: ${mode}`);
   let pool = catalog.weapons;
   if (mode !== 'weapon') {
@@ -39,7 +40,7 @@ function selectPool(catalog, { mode = 'weapon', filter = null, weaponIds = null 
     const allowed = new Set(weaponIds);
     pool = pool.filter((weapon) => allowed.has(weapon.id));
   }
-  return pool;
+  return pool.filter((weapon) => !excludedUnlocks.includes(weapon.unlock));
 }
 
 /**

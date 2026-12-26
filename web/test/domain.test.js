@@ -66,3 +66,19 @@ test('1 人分の抽選では武器種が均等に出る', () => {
     for (const { id } of data.types) assert.ok(Math.abs(counts[id] - n / 11) < 200, `${id}: ${counts[id]}`);
   }
 });
+
+test('入手に条件があるブキは、条件ごとにまとめて省ける', () => {
+  const byUnlock = (id) => data.weapons.filter((w) => w.unlock === id).map((w) => w.name);
+  assert.equal(byUnlock('side-order').length, 12);
+  assert.ok(byUnlock('side-order').includes('オクタシューター レプリカ'));
+  assert.deepEqual(byUnlock('raiders'), ['PETシューター レプリカ']);
+  assert.deepEqual(byUnlock('hero-mode'), ['ヒーローシューター レプリカ']);
+  // レプリカはどれも条件付き。ブキを足したときの付け忘れに気付くため
+  assert.ok(data.weapons.every((w) => /レプリカ$/.test(w.name) === Boolean(w.unlock)));
+
+  const pool = selectPool(catalog, { excludedUnlocks: ['side-order', 'raiders'] });
+  assert.equal(pool.length, 174 - 13);
+  assert.ok(pool.some((w) => w.id === 'hero_shot_replica'));
+  // 個別に選んだブキでも、省く設定が優先される
+  assert.equal(selectPool(catalog, { weaponIds: ['order_shot_replica'], excludedUnlocks: ['side-order'] }).length, 0);
+});

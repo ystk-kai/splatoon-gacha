@@ -1,32 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, connect, imageUrl } from './shared.js';
-import { FilterPicker, MODES, Results, Segmented, Switch, WeaponDialog, weaponsFor } from './components.jsx';
+import { FilterPicker, MODES, Segmented, Switch, WeaponDialog, weaponsFor } from './components.jsx';
+import { PlayerCard, WeaponPicker } from './players.jsx';
 
 const PLAYER_COUNTS = [1, 2, 3, 4].map((n) => ({ id: n, label: `${n}人` }));
-
-/** 入力中は手元の値を出し、打ち終わったら保存する。通知で入力が巻き戻らないようにするため。 */
-function PlayerName({ index, value, onSave }) {
-  const [draft, setDraft] = useState(null);
-  const timer = useRef(null);
-  const save = (text) => {
-    clearTimeout(timer.current);
-    if (text !== null) onSave(text);
-  };
-  return (
-    <label className="field">
-      <span>{index + 1}人目</span>
-      <input type="text" maxLength={20} placeholder={`Player ${index + 1}`} value={draft ?? value}
-        onChange={(e) => {
-          const text = e.target.value;
-          setDraft(text);
-          clearTimeout(timer.current);
-          timer.current = setTimeout(() => onSave(text), 400);
-        }}
-        onBlur={() => { save(draft); setDraft(null); }} />
-    </label>
-  );
-}
 
 function CopyUrl({ label, url, hint }) {
   const [copied, setCopied] = useState(false);
@@ -80,8 +58,8 @@ function Dashboard() {
   const [state, setState] = useState(null);
   const [status, setStatus] = useState('connecting');
   const [message, setMessage] = useState('');
-  const [selected, setSelected] = useState([]);
-  const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(false); // 対象のブキの一覧
+  const [picking, setPicking] = useState(null); // ブキを手で決めている人の番号
 
   const run = async (task) => {
     try {
@@ -101,7 +79,7 @@ function Dashboard() {
       onStatus: setStatus,
       onMessage: ({ type, data }) => {
         if (type === 'state') setState(data);
-        if (type === 'gacha-started') { setMessage(''); setSelected([]); }
+        if (type === 'gacha-started') { setMessage(''); setPicking(null); }
         if (type === 'gacha-failed') setMessage(data.message);
       },
     });
@@ -122,14 +100,19 @@ function Dashboard() {
   };
   const mode = settings.gachaMode;
   const filter = settings.filters[mode];
-  const candidates = weaponsFor(catalog, mode, filter);
+  const candidates = weaponsFor(catalog, mode, filter, settings.excludedUnlocks);
   const chosen = settings.selectedWeapons ? candidates.filter((w) => settings.selectedWeapons.includes(w.id)) : candidates;
-  const short = chosen.length === 0
-    ? '対象のブキがありません。対象のブキを選んでください。'
-    : chosen.length < settings.playerCount && !settings.allowDuplicates
-      ? `対象は ${chosen.length} 種で、${settings.playerCount} 人分に足りません。対象を増やすか、重複を許可してください。`
-      : '';
-  const toggle = (i) => setSelected((now) => (now.includes(i) ? now.filter((n) => n !== i) : [...now, i]));
+  const players = Array.from({ length: settings.playerCount }, (_, i) => i);
+  const joining = players.filter((i) => settings.gachaPlayers[i]).length;
+  const short = joining === 0
+    ? '全員がガチャに参加しない設定です。回すときは、だれかの「ガチャに参加」を入れてください。'
+    : chosen.length === 0
+      ? '対象のブキがありません。対象のブキを選んでください。'
+      : chosen.length < joining && !settings.allowDuplicates
+        ? `対象は ${chosen.length} 種で、${joining} 人分に足りません。対象を増やすか、重複を許可してください。`
+        : '';
+  const replaceAt = (list, i, value) => list.map((old, j) => (j === i ? value : old));
+  const assign = (player, weaponId) => run(() => api('/api/gacha/assign', { player, weaponId }));
 
   return (
     <>
@@ -144,41 +127,38 @@ function Dashboard() {
 
       <main className="layout">
         <section className="stage" aria-labelledby="stage-title">
-          <h2 id="stage-title">ガチャ</h2>
-          <Results gacha={gacha} selected={selected} onToggle={toggle} count={settings.playerCount} />
+          <div className="stage-head">
+            <h2 id="stage-title">プレイヤーとブキ</h2>
+            <Segmented legend="人数" options={PLAYER_COUNTS} value={settings.playerCount} disabled={gacha.isSpinning} onChange={(playerCount) => update({ playerCount })} />
+          </div>
+          <ul className="player-cards">
+            {players.map((i) => (
+              <PlayerCard key={i} index={i} name={settings.playerNames[i]} weapon={gacha.result?.weapons[i]} palette={gacha.palette}
+                joins={settings.gachaPlayers[i]} busy={gacha.isSpinning} drawing={gacha.drawing.includes(i)} canDraw={chosen.length > 0}
+                onName={(name) => update({ playerNames: replaceAt(settings.playerNames, i, name) })}
+                onJoin={(on) => update({ gachaPlayers: replaceAt(settings.gachaPlayers, i, on) })}
+                onChoose={() => setPicking(i)}
+                onDraw={() => run(() => api('/api/gacha', { source: 'dashboard', players: [i] }))}
+                onRemove={() => assign(i, null)} />
+            ))}
+          </ul>
           <div className="actions">
             <button type="button" className="button is-primary is-large" data-testid="random-gacha-button"
               disabled={gacha.isSpinning || Boolean(short)} onClick={() => run(() => api('/api/gacha', { source: 'dashboard' }))}>
-              {gacha.isSpinning ? <span data-testid="gacha-spinner">ガチャ中…</span> : 'ガチャを回す'}
+              {gacha.isSpinning ? <span data-testid="gacha-spinner">ガチャ中…</span> : joining > 0 && joining < players.length ? `${joining}人でガチャを回す` : 'ガチャを回す'}
             </button>
             {gacha.result && (
-              <>
-                <button type="button" className="button" disabled={gacha.isSpinning || selected.length === 0}
-                  onClick={() => run(() => api('/api/gacha', { source: 'dashboard', players: selected }))}>
-                  {selected.length ? `選んだ ${selected.length} 人を引き直す` : '引き直す人を選ぶ'}
-                </button>
-                <button type="button" className="button is-quiet" disabled={gacha.isSpinning} onClick={() => run(() => api('/api/gacha/clear', {}))}>結果を消す</button>
-              </>
+              <button type="button" className="button is-quiet" disabled={gacha.isSpinning} onClick={() => run(() => api('/api/gacha/clear', {}))}>全員のブキを外す</button>
             )}
           </div>
           <p className="message" role="alert">{message || short}</p>
+          {gacha.result && !settings.widgetEnabled && <p className="note">ウィジェットを切っているので、このブキは OBS に出ていません。</p>}
           {clients.overlay === 0 && settings.overlayEnabled && (
             <p className="note">オーバーレイが OBS に出ていないため、演出なしで結果だけを出します。</p>
           )}
         </section>
 
         <div className="settings">
-          <section aria-labelledby="players-title">
-            <h2 id="players-title">プレイヤー</h2>
-            <Segmented legend="人数" options={PLAYER_COUNTS} value={settings.playerCount} disabled={gacha.isSpinning} onChange={(playerCount) => { setSelected([]); update({ playerCount }); }} />
-            <div className="names">
-              {Array.from({ length: settings.playerCount }, (_, i) => (
-                <PlayerName key={i} index={i} value={settings.playerNames[i]}
-                  onSave={(name) => update({ playerNames: settings.playerNames.map((n, j) => (j === i ? name : n)) })} />
-              ))}
-            </div>
-          </section>
-
           <section aria-labelledby="pool-title">
             <h2 id="pool-title">抽選の条件</h2>
             <Segmented legend="絞り込み" options={MODES} value={mode} onChange={(gachaMode) => update({ gachaMode })} />
@@ -187,13 +167,21 @@ function Dashboard() {
               <p><strong>{chosen.length}</strong> 種が対象</p>
               <button type="button" className="button" onClick={() => setChoosing(true)}>対象のブキを選ぶ</button>
             </div>
+            <fieldset className="unlocks">
+              <legend>持っていない人がいるかもしれないブキ</legend>
+              {catalog.unlocks.map(({ id, name, hint }) => (
+                <Switch key={id} label={name} hint={hint} checked={!settings.excludedUnlocks.includes(id)}
+                  onChange={(on) => update({ excludedUnlocks: on ? settings.excludedUnlocks.filter((other) => other !== id) : [...settings.excludedUnlocks, id] })} />
+              ))}
+              <p className="note">切ると抽選に出ません。手で決めるときは選べます。</p>
+            </fieldset>
             <Switch label="同じブキの重複を許可" checked={settings.allowDuplicates} onChange={(allowDuplicates) => update({ allowDuplicates })} />
           </section>
 
           <section aria-labelledby="display-title">
             <h2 id="display-title">OBS の表示</h2>
             <Switch label="オーバーレイ" hint="回したときの演出と結果" checked={settings.overlayEnabled} onChange={(overlayEnabled) => update({ overlayEnabled })} />
-            <Switch label="ウィジェット" hint="いまのブキを出し続ける" checked={settings.widgetEnabled} onChange={(widgetEnabled) => update({ widgetEnabled })} />
+            <Switch label="ウィジェット" hint="決まっているブキを出し続ける" checked={settings.widgetEnabled} onChange={(widgetEnabled) => update({ widgetEnabled })} />
             <Switch label="インクの演出を省く" checked={settings.skipAnimation} testId="skip-animation-checkbox" onChange={(skipAnimation) => update({ skipAnimation })} />
             <details>
               <summary>OBS に追加する URL</summary>
@@ -227,6 +215,10 @@ function Dashboard() {
         </div>
       </main>
       <footer className="page-footer">ブキのデータ: Ver. {catalog.gameVersion}（{catalog.weapons.length} 種）</footer>
+      {picking !== null && picking < settings.playerCount && (
+        <WeaponPicker catalog={catalog} who={settings.playerNames[picking].trim() || `Player ${picking + 1}`} current={gacha.result?.weapons[picking]}
+          onPick={(weaponId) => assign(picking, weaponId)} onClose={() => setPicking(null)} />
+      )}
       {choosing && (
         <WeaponDialog catalog={catalog} candidates={candidates} selected={settings.selectedWeapons}
           onClose={(selectedWeapons) => { setChoosing(false); update({ selectedWeapons }); }} />
