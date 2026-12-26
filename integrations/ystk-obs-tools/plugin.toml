@@ -2,9 +2,10 @@
 # npm run plugin が、版を package.json の値に替えて zip に入れる。
 format = 1
 id = "splatoon-gacha"
-name = "スプラ3 ガチャ"
+name = "Splatoon Gacha"
 version = "@version@"
 description = "スプラトゥーン3 のブキをランダムに選び、OBS に出します。"
+icon = "app/public/images/multiple_capsules.png"
 # 開発中の npm start（3000 番）と取り合わないよう、別の番号にする。
 url = "http://127.0.0.1:3230"
 state = "/api/state"
