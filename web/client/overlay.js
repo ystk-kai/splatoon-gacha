@@ -22,10 +22,10 @@ function stop() {
   show = null;
 }
 
-function begin(gachaId, still) {
+function begin({ gachaId, palette }, players, still) {
   stop();
   show = createShow({
-    stage, painter, library, icons, gachaId, still,
+    stage, painter, library, icons, gachaId, palette, players, still,
     onEnd(shown) {
       stop();
       library.refresh();
@@ -35,17 +35,18 @@ function begin(gachaId, still) {
   });
 }
 
-function onStarted({ gachaId, isReGacha, selectedPlayerIndices }) {
+function onStarted(data) {
   stop();
   if (!display.overlayEnabled || display.skipAnimation || reducedMotion.matches) return;
-  begin(gachaId, false);
+  const { isReGacha, selectedPlayerIndices } = data;
+  begin(data, selectedPlayerIndices, false);
   show.charge(isReGacha ? selectedPlayerIndices.length : display.playerCount);
 }
 
 function onResult(data) {
   if (!display.overlayEnabled) return;
   const still = data.overlayConfig.skipAnimation || reducedMotion.matches;
-  if (still || show?.gachaId !== data.gachaId) begin(data.gachaId, still);
+  if (still || show?.gachaId !== data.gachaId) begin(data, data.players, still);
   show.reveal(data);
 }
 

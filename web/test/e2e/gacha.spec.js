@@ -106,3 +106,25 @@ test('サーバーが新しい版になったら、開いたままの OBS の画
     await page.close();
   }
 });
+
+test('演出とウィジェットで、同じ人のインクが同じ色になる', async ({ page: overlay, context, request }) => {
+  const widget = await context.newPage();
+  await request.post('/api/settings', { data: { playerCount: 4 } });
+  await Promise.all([overlay.goto('/overlay'), widget.goto('/widget')]);
+  const colors = (page, selector) => page.locator(selector).evaluateAll((nodes) => nodes.map((node) => node.style.getPropertyValue('--ink-base')));
+  const spin = async (data, count) => {
+    await expect.poll(async () => (await (await request.get('/api/state')).json()).gacha.phase, { timeout: 12_000 }).toBe('idle');
+    const { gachaId } = await (await request.post('/api/gacha', { data })).json();
+    expect(gachaId).toBeTruthy();
+    await expect(overlay.locator('#stage.is-visible .card')).toHaveCount(count);
+    const shown = await colors(overlay, '.card');
+    await expect(widget.locator('.slot:not(.is-spinning)')).toHaveCount(4, { timeout: 12_000 });
+    return shown;
+  };
+  const all = await spin({}, 4);
+  expect(new Set(all).size).toBe(4);
+  expect(await colors(widget, '.slot')).toEqual(all);
+  // 引き直した人も、前の色のまま
+  expect(await spin({ players: [1, 3] }, 2)).toEqual([all[1], all[3]]);
+  expect(await colors(widget, '.slot')).toEqual(all);
+});

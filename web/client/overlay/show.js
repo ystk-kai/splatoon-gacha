@@ -7,7 +7,7 @@ import { animateCards, buildCards, placeCards } from './cards.js';
 import { DECOYS, resultShape } from './ink/library.js';
 import { createLayout } from './layout.js';
 import { createRandom, span } from './motion.js';
-import { pickCast } from './palette.js';
+import { castFor } from './palette.js';
 import { createBurst } from './scenes/burst.js';
 import { createCharge } from './scenes/charge.js';
 import { createExit } from './scenes/exit.js';
@@ -16,12 +16,13 @@ import { CHARGE, planReveal, stillDuration } from './timeline.js';
 
 /**
  * still が真なら、溜めも動きも付けずに結果だけを出す。
+ * palette と players（引き直す人の番号。空なら全員）で、人ごとのインクの色が決まる。
  * onEnd は終わったときに 1 度だけ呼ぶ。引数は、結果を出し終えたかどうか。
  */
-export function createShow({ stage, painter, library, icons, gachaId, still, onEnd }) {
+export function createShow({ stage, painter, library, icons, gachaId, palette, players, still, onEnd }) {
   // 場面ごとに乱数を分ける。途中で画面の大きさが変わって組み直しても、同じ絵が続く
   const seeded = (part) => createRandom(`${gachaId}/${part}`);
-  const inks = pickCast(seeded('cast'));
+  const inks = castFor(palette, players);
   const mixer = seeded('decoys');
   const decoys = Array.from({ length: DECOYS }, (_, cell) => ({ cell, order: mixer.next() })).sort((a, b) => a.order - b.order).map(({ cell }) => cell);
   const timers = [];
@@ -93,8 +94,8 @@ export function createShow({ stage, painter, library, icons, gachaId, still, onE
     gachaId,
 
     /** 溜めを始める。結果が来ないまま時間が過ぎたら、自分で片付ける。 */
-    charge(players) {
-      count = players;
+    charge(playerCount) {
+      count = playerCount;
       chargedAt = performance.now();
       compose();
       startInk();

@@ -17,9 +17,11 @@ function createGachaService({
   randomInt,
 }) {
   let phase = 'idle';
-  let current = null; // 画面に出ている結果 { weapons, playerNames }
+  let current = null; // 画面に出ている結果 { weapons, palette }
   let pending = null; // 演出中の抽選
   let timer = null;
+  // インクの色の組の番号。どの画面でも同じ人が同じ色になるよう、ここで決めて配る。全員分を引くたびに次へ進む
+  let palette = crypto.randomInt(1000);
 
   const clearTimer = () => {
     clearTimeout(timer);
@@ -37,13 +39,14 @@ function createGachaService({
       result: { weapons: current.weapons, count: current.weapons.length },
       playerNames: displayNames(current.weapons.length),
       gachaId,
+      palette: current.palette,
     },
   });
 
   function complete(gachaId) {
     if (!pending || pending.gachaId !== gachaId) return false;
     clearTimer();
-    current = { weapons: pending.weapons };
+    current = { weapons: pending.weapons, palette: pending.palette };
     pending = null;
     phase = 'idle';
     broadcast({ type: 'gacha-completed', data: { gachaId } });
@@ -70,7 +73,7 @@ function createGachaService({
 
   function reveal() {
     phase = 'showing';
-    const { gachaId, indices, weapons, isReGacha } = pending;
+    const { gachaId, indices, weapons, isReGacha, palette: colors } = pending;
     const names = displayNames(weapons.length);
     // 演出の相手がいないのに待つと、操作画面が時間切れまで固まる。
     if (!hasOverlay()) {
@@ -85,6 +88,8 @@ function createGachaService({
         isReGacha,
         result: { weapons: indices.map((i) => weapons[i]), count: indices.length },
         playerNames: indices.map((i) => names[i]),
+        players: indices,
+        palette: colors,
         overlayConfig: { skipAnimation: settings.get().skipAnimation },
       },
     });
@@ -129,11 +134,13 @@ function createGachaService({
       weapons[playerIndex] = drawn[i];
     });
     const gachaId = crypto.randomUUID();
-    pending = { gachaId, indices, weapons, isReGacha };
+    // 引き直しでは、出ている結果の色を変えない
+    const colors = isReGacha ? current.palette : ++palette;
+    pending = { gachaId, indices, weapons, isReGacha, palette: colors };
     phase = 'spinning';
     broadcast({
       type: 'gacha-started',
-      data: { gachaId, source: options.source || 'unknown', isReGacha, selectedPlayerIndices: isReGacha ? indices : [] },
+      data: { gachaId, source: options.source || 'unknown', isReGacha, selectedPlayerIndices: isReGacha ? indices : [], palette: colors },
     });
     timer = setTimeout(reveal, spinMs);
     return { gachaId, weapons: drawn, players: indices };
@@ -158,7 +165,7 @@ function createGachaService({
     /** 名前や人数を変えたとき、出ている結果の表示も合わせる。 */
     refresh() {
       if (current && phase === 'idle') {
-        current = { weapons: current.weapons.slice(0, settings.get().playerCount) };
+        current = { ...current, weapons: current.weapons.slice(0, settings.get().playerCount) };
         broadcast(resultMessage());
       }
     },

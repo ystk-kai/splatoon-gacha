@@ -54,6 +54,7 @@ text = { idle = "待機中", spinning = "抽選中", showing = "OBS に表示中
 label = "結果"
 value = "/gacha/result/weapons/*/name"
 
+# 先に書いたものほど前面に出る。演出はウィジェットより前。
 [[obs.source]]
 name = "オーバーレイ"
 path = "/overlay"

@@ -25,12 +25,13 @@ const CASTS = [
   ['ultramarine', 'lemon', 'magenta', 'mint'],
 ];
 
-let lastCast = null;
+/** 何人目かの色。palette はサーバーが配る組の番号で、オーバーレイとウィジェットが同じ値を使う。 */
+export const playerInk = (palette, player) => INKS[CASTS[palette % CASTS.length][player]];
 
-/** 前回と違う組を選ぶ。 */
-export function pickCast(random) {
-  lastCast = random.pick(CASTS.filter((cast) => cast !== lastCast));
-  return lastCast.map((name) => INKS[name]);
+/** 演出に出る人の色を先頭から並べ、残りの色を後ろに続ける。players が空なら全員。 */
+export function castFor(palette, players) {
+  const rest = [0, 1, 2, 3].filter((player) => !players.includes(player));
+  return [...players, ...rest].map((player) => playerInk(palette, player));
 }
 
 /** '#rrggbb' を、シェーダーへ渡す 0〜1 の 3 つの数にする。 */

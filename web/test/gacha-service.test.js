@@ -72,6 +72,28 @@ test('引き直しは選んだ人だけを変え、ほかの人とは重なら�
   for (const players of [[], [4], [-1], ['1'], [0.5]]) assert.throws(() => gacha.spin({ players }), { code: 'invalid_players' });
 });
 
+test('インクの色は、どの通知でも同じで、引き直しでは変わらない', (t) => {
+  const { gacha, settings, sent, tick } = setup(t, { overlay: true });
+  settings.update({ playerCount: 4 });
+  const run = (options) => {
+    sent.length = 0;
+    const { gachaId } = gacha.spin(options);
+    tick(100);
+    gacha.complete(gachaId);
+    const colored = sent.filter((m) => ['gacha-started', 'gacha-result', 'widget-update'].includes(m.type));
+    assert.equal(colored.length, 3);
+    assert.equal(new Set(colored.map((m) => m.data.palette)).size, 1);
+    return { palette: colored[0].data.palette, players: colored[1].data.players };
+  };
+  const first = run();
+  assert.deepEqual(first.players, [0, 1, 2, 3]);
+  assert.deepEqual(run({ players: [3, 1] }), { palette: first.palette, players: [1, 3] });
+  settings.update({ playerCount: 3 });
+  gacha.refresh();
+  assert.equal(gacha.getResultMessage().data.palette, first.palette);
+  assert.notEqual(run().palette, first.palette, '全員分を引くと、次の色になる');
+});
+
 test('結果がないのに引き直すことはできない', (t) => {
   const { gacha } = setup(t);
   assert.throws(() => gacha.spin({ players: [0] }), { code: 'nothing_to_redraw' });
