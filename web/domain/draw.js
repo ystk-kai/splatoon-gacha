@@ -43,19 +43,26 @@ function selectPool(catalog, { mode = 'weapon', filter = null, weaponIds = null,
   return pool.filter((weapon) => !excludedUnlocks.includes(weapon.unlock));
 }
 
+/** 同じブキ種を何人まで出すか。4 人のうち 3 人以上が同じになると、ガチャを回した甲斐がない。 */
+const typeLimit = (allowSameType) => (allowSameType ? 2 : 1);
+
 /**
- * count 本を、ブキ種が重ならないように取る。ブキ種が人数より少ないときだけ重なる。
- * ブキ種ごとに固めて並べ、等間隔に取る。間隔（全ブキなら 4 人で 43.5）より少ないブキ種からは
+ * count 本を、同じブキ種が room(ブキ種) 本を超えないように取る。ブキ種が足りないときだけ超える。
+ * ブキ種を room 個の束に分けて並べ、等間隔に取る。間隔（全ブキなら 4 人で 43.5）より小さい束からは
  * 2 本以上出ず、始点の全通りを足すとどのブキも同じ回数だけ選ばれる。
- * 間隔以上に多いブキ種があると 2 本出てしまうので、そこからは先に 1 本だけ取って除く。
+ * 間隔より大きい束があると 2 本出てしまうので、そこからは先に 1 本だけ取って除く。
  */
-function drawScattered(pool, count, randomInt) {
+function drawScattered(pool, count, room, randomInt) {
   const byType = new Map();
   for (const weapon of shuffle(pool, randomInt)) {
     if (!byType.has(weapon.type)) byType.set(weapon.type, []);
     byType.get(weapon.type).push(weapon);
   }
-  let groups = shuffle([...byType.values()], randomInt);
+  const bundles = [...byType].flatMap(([type, weapons]) => {
+    const size = Math.min(room(type), weapons.length);
+    return Array.from({ length: size }, (_, i) => weapons.filter((_weapon, j) => j % size === i));
+  });
+  let groups = shuffle(bundles, randomInt);
   let total = pool.length;
   const drawn = [];
   while (drawn.length < count && groups.length > 0) {
@@ -69,7 +76,7 @@ function drawScattered(pool, count, randomInt) {
   if (rest === 0) return drawn;
   if (groups.length === 0) {
     const left = pool.filter((weapon) => !drawn.includes(weapon));
-    return [...drawn, ...drawScattered(left, rest, randomInt)];
+    return [...drawn, ...drawScattered(left, rest, room, randomInt)];
   }
   const line = groups.flat();
   const start = randomInt(line.length);
@@ -78,17 +85,18 @@ function drawScattered(pool, count, randomInt) {
 
 /**
  * count 本を抽選する。どのブキも同じ確率で出る。
- * allowSameType が false なら、ブキ種もできるだけ重ねない。
+ * 同じブキ種は、allowSameType なら 2 人まで、そうでなければ 1 人まで（対象のブキ種が足りるとき）。
+ * others は引かない人のブキで、この人数に数える。
  * allowDuplicates は 1 本ずつ別々に引くので、ブキ種も重なりうる。
  */
-function draw(pool, count, { allowDuplicates = false, allowSameType = false, randomInt = secureInt } = {}) {
+function draw(pool, count, { allowDuplicates = false, allowSameType = false, others = [], randomInt = secureInt } = {}) {
   if (pool.length === 0) throw new DrawError('empty_pool', '対象の武器がありません');
   if (allowDuplicates) return Array.from({ length: count }, () => pool[randomInt(pool.length)]);
   if (pool.length < count) {
     throw new DrawError('not_enough_weapons', `対象の武器が ${pool.length} 種で、${count} 人分に足りません`);
   }
-  if (allowSameType) return shuffle(pool, randomInt).slice(0, count);
-  return shuffle(drawScattered(pool, count, randomInt), randomInt);
+  const room = (type) => Math.max(1, typeLimit(allowSameType) - others.filter((weapon) => weapon.type === type).length);
+  return shuffle(drawScattered(pool, count, room, randomInt), randomInt);
 }
 
-module.exports = { MODES, DrawError, selectPool, draw };
+module.exports = { MODES, DrawError, selectPool, draw, typeLimit };

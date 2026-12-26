@@ -241,6 +241,13 @@ test('1 人だけ引き直しても、許していなければほかの人とブ
   assert.equal(clash(), 0);
   settings.update({ allowSameType: true });
   assert.ok(clash() > 0);
+  // 一部の人だけを引いても、引かない人と合わせて 2 人まで
+  for (let i = 0; i < 300; i++) {
+    gacha.spin({ players: [[0], [1, 2], [0, 2, 3]][i % 3] });
+    tick(100);
+    const types = gacha.getState().result.weapons.map((w) => w.type);
+    assert.ok(types.every((type) => types.filter((other) => other === type).length <= 2), types.join());
+  }
   // 対象が 1 つのブキ種だけでも、引き直せる
   settings.update({ allowSameType: false, gachaMode: 'weapon-type', filters: { 'weapon-type': 'brush' } });
   assert.doesNotThrow(() => gacha.spin({ players: [0] }));

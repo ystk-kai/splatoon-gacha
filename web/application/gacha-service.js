@@ -4,7 +4,7 @@
 // ブキは手でも決められる。まだ決まっていない人は null で、どの画面にも出さない。
 
 const crypto = require('crypto');
-const { DrawError, selectPool, draw } = require('../domain/draw');
+const { DrawError, selectPool, draw, typeLimit } = require('../domain/draw');
 
 const MAX_PLAYERS = 4;
 
@@ -128,19 +128,19 @@ function createGachaService({
     const isReGacha = asked || indices.length < before.length;
 
     let pool = selectPool(catalog, { mode, filter, weaponIds, excludedUnlocks: saved.excludedUnlocks });
+    const kept = before.filter((w, i) => w && !indices.includes(i));
     if (!allowDuplicates) {
-      // 引き直さない人のブキは必ず外す。その人たちのブキ種と、いま持っているブキは、足りるときだけ外す。
-      const kept = before.filter((w, i) => w && !indices.includes(i));
+      // 引き直さない人のブキは必ず外す。その人たちで上限に達したブキ種と、いま持っているブキは、足りるときだけ外す。
       const own = indices.map((i) => before[i]);
       const prefer = (test) => {
         const narrowed = pool.filter(test);
         if (narrowed.length >= indices.length) pool = narrowed;
       };
       pool = pool.filter((w) => !kept.includes(w));
-      if (!allowSameType) prefer((w) => !kept.some((other) => other.type === w.type));
+      prefer((w) => kept.filter((other) => other.type === w.type).length < typeLimit(allowSameType));
       prefer((w) => !own.includes(w));
     }
-    const drawn = draw(pool, indices.length, { allowDuplicates, allowSameType, randomInt });
+    const drawn = draw(pool, indices.length, { allowDuplicates, allowSameType, others: kept, randomInt });
 
     const weapons = [...before];
     indices.forEach((playerIndex, i) => {

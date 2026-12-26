@@ -13,7 +13,7 @@ const DEFAULTS = {
   selectedWeapons: null, // null は「全武器」。武器が増えても自動で対象に入る
   excludedUnlocks: [], // 抽選から省く入手条件。selectedWeapons とは別に持ち、選び直しても残す
   allowDuplicates: false,
-  allowSameType: false, // 違う人に同じブキ種を出してよいか
+  allowSameType: false, // 同じブキ種を 2 人まで出してよいか
   overlayEnabled: true,
   widgetEnabled: true,
   skipAnimation: false,

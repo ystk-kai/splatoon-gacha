@@ -77,17 +77,20 @@ test('全ブキから 4 人分を重複なしで引くと、ブキ種が重な�
   for (let i = 0; i < 2000; i++) assert.equal(new Set(draw(data.weapons, 4).map((w) => w.type)).size, 4);
 });
 
-test('同じブキ種を許すと重なることがあり、許さなければ偏った対象でも重ならない', () => {
+test('同じブキ種を許すと 2 人まで重なり、許さなければ偏った対象でも重ならない', () => {
   const types = (pool, options) => new Set(draw(pool, 4, options).map((w) => w.type)).size;
   const free = Array.from({ length: 500 }, () => draw(data.weapons, 4, { allowSameType: true }));
   assert.ok(free.some((drawn) => new Set(drawn.map((w) => w.type)).size < 4));
   assert.ok(free.every((drawn) => new Set(drawn).size === 4));
+  const most = (drawn) => Math.max(...drawn.map((w) => drawn.filter((other) => other.type === w.type).length));
+  assert.equal(Math.max(...free.map(most)), 2);
 
   const of = (type, n) => data.weapons.filter((w) => w.type === type).slice(0, n);
   const skewed = [...of('shooter', 40), ...of('brush', 1), ...of('roller', 2), ...of('charger', 1)];
   const two = [...of('shooter', 40), ...of('brush', 1)];
   for (let i = 0; i < 500; i++) {
     assert.equal(types(skewed), 4);
+    assert.ok(most(draw(skewed, 4, { allowSameType: true })) <= 2);
     assert.equal(types(two), 2, 'ブキ種が足りないときは、あるだけ散らす');
     assert.equal(new Set(draw(two, 4)).size, 4);
   }
