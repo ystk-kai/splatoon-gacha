@@ -223,3 +223,25 @@ test('全員で回し直すと、直前のブキは続けて出ない', (t) => {
     before = weapons.map((w) => w.id);
   }
 });
+
+test('1 人だけ引き直しても、許していなければほかの人とブキ種が重ならない', (t) => {
+  const { gacha, settings, tick } = setup(t);
+  settings.update({ playerCount: 4 });
+  gacha.spin();
+  tick(100);
+  const clash = () => {
+    let clashes = 0;
+    for (let i = 0; i < 200; i++) {
+      gacha.spin({ players: [i % 4] });
+      tick(100);
+      if (new Set(gacha.getState().result.weapons.map((w) => w.type)).size < 4) clashes++;
+    }
+    return clashes;
+  };
+  assert.equal(clash(), 0);
+  settings.update({ allowSameType: true });
+  assert.ok(clash() > 0);
+  // 対象が 1 つのブキ種だけでも、引き直せる
+  settings.update({ allowSameType: false, gachaMode: 'weapon-type', filters: { 'weapon-type': 'brush' } });
+  assert.doesNotThrow(() => gacha.spin({ players: [0] }));
+});

@@ -44,27 +44,51 @@ function selectPool(catalog, { mode = 'weapon', filter = null, weaponIds = null,
 }
 
 /**
- * count 本を抽選する。どのブキも同じ確率で出る。
- * 重複なしでは、その確率のままブキ種を散らす。ブキ種ごとに固めて並べ、等間隔に count 本を取ると、
- * 間隔（全ブキなら 4 人で 43.5）より少ないブキ種からは 2 本以上出ない。
- * 始点の全通りを足すと、どのブキもちょうど count 回ずつ選ばれる。
+ * count 本を、ブキ種が重ならないように取る。ブキ種が人数より少ないときだけ重なる。
+ * ブキ種ごとに固めて並べ、等間隔に取る。間隔（全ブキなら 4 人で 43.5）より少ないブキ種からは
+ * 2 本以上出ず、始点の全通りを足すとどのブキも同じ回数だけ選ばれる。
+ * 間隔以上に多いブキ種があると 2 本出てしまうので、そこからは先に 1 本だけ取って除く。
  */
-function draw(pool, count, { allowDuplicates = false, randomInt = secureInt } = {}) {
+function drawScattered(pool, count, randomInt) {
+  const byType = new Map();
+  for (const weapon of shuffle(pool, randomInt)) {
+    if (!byType.has(weapon.type)) byType.set(weapon.type, []);
+    byType.get(weapon.type).push(weapon);
+  }
+  let groups = shuffle([...byType.values()], randomInt);
+  let total = pool.length;
+  const drawn = [];
+  while (drawn.length < count && groups.length > 0) {
+    const large = groups.find((group) => group.length * (count - drawn.length) > total);
+    if (!large) break;
+    drawn.push(large[0]);
+    groups = groups.filter((group) => group !== large);
+    total -= large.length;
+  }
+  const rest = count - drawn.length;
+  if (rest === 0) return drawn;
+  if (groups.length === 0) {
+    const left = pool.filter((weapon) => !drawn.includes(weapon));
+    return [...drawn, ...drawScattered(left, rest, randomInt)];
+  }
+  const line = groups.flat();
+  const start = randomInt(line.length);
+  return [...drawn, ...Array.from({ length: rest }, (_, i) => line[Math.floor((start + i * line.length) / rest)])];
+}
+
+/**
+ * count 本を抽選する。どのブキも同じ確率で出る。
+ * allowSameType が false なら、ブキ種もできるだけ重ねない。
+ * allowDuplicates は 1 本ずつ別々に引くので、ブキ種も重なりうる。
+ */
+function draw(pool, count, { allowDuplicates = false, allowSameType = false, randomInt = secureInt } = {}) {
   if (pool.length === 0) throw new DrawError('empty_pool', '対象の武器がありません');
   if (allowDuplicates) return Array.from({ length: count }, () => pool[randomInt(pool.length)]);
   if (pool.length < count) {
     throw new DrawError('not_enough_weapons', `対象の武器が ${pool.length} 種で、${count} 人分に足りません`);
   }
-
-  const groups = new Map();
-  for (const weapon of shuffle(pool, randomInt)) {
-    if (!groups.has(weapon.type)) groups.set(weapon.type, []);
-    groups.get(weapon.type).push(weapon);
-  }
-  const line = shuffle([...groups.values()], randomInt).flat();
-  const start = randomInt(line.length);
-  const drawn = Array.from({ length: count }, (_, i) => line[Math.floor((start + i * line.length) / count)]);
-  return shuffle(drawn, randomInt);
+  if (allowSameType) return shuffle(pool, randomInt).slice(0, count);
+  return shuffle(drawScattered(pool, count, randomInt), randomInt);
 }
 
 module.exports = { MODES, DrawError, selectPool, draw };

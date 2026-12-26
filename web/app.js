@@ -155,8 +155,8 @@ function createApp({
   control.get('/api/state', async () => privateState());
   control.post('/api/settings', async (request) => updateSettings(request.body));
   control.post('/api/gacha', async (request) => {
-    const { mode, filter, weaponIds, allowDuplicates, players, source = 'api' } = request.body || {};
-    return gacha.spin({ mode, filter, weaponIds, allowDuplicates, players, source: String(source).slice(0, 40) });
+    const { mode, filter, weaponIds, allowDuplicates, allowSameType, players, source = 'api' } = request.body || {};
+    return gacha.spin({ mode, filter, weaponIds, allowDuplicates, allowSameType, players, source: String(source).slice(0, 40) });
   });
   control.post('/api/gacha/assign', async (request) => {
     const { player, weaponId } = request.body || {};

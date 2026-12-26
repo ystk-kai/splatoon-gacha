@@ -111,6 +111,7 @@ function createGachaService({
     const filter = options.filter ?? saved.filters[mode] ?? null;
     const weaponIds = options.weaponIds === undefined ? saved.selectedWeapons : options.weaponIds;
     const allowDuplicates = options.allowDuplicates ?? saved.allowDuplicates;
+    const allowSameType = options.allowSameType ?? saved.allowSameType;
 
     const before = heldBy(current?.weapons);
     const asked = Array.isArray(options.players);
@@ -128,14 +129,18 @@ function createGachaService({
 
     let pool = selectPool(catalog, { mode, filter, weaponIds, excludedUnlocks: saved.excludedUnlocks });
     if (!allowDuplicates) {
-      // 引き直さない人が持っている武器と、いま持っている武器は外す。足りないときだけ、いまの武器を戻す。
-      const kept = new Set(before.filter((w, i) => w && !indices.includes(i)).map((w) => w.id));
-      const own = new Set(indices.map((i) => before[i]?.id));
-      const withoutKept = pool.filter((w) => !kept.has(w.id));
-      const fresh = withoutKept.filter((w) => !own.has(w.id));
-      pool = fresh.length >= indices.length ? fresh : withoutKept;
+      // 引き直さない人のブキは必ず外す。その人たちのブキ種と、いま持っているブキは、足りるときだけ外す。
+      const kept = before.filter((w, i) => w && !indices.includes(i));
+      const own = indices.map((i) => before[i]);
+      const prefer = (test) => {
+        const narrowed = pool.filter(test);
+        if (narrowed.length >= indices.length) pool = narrowed;
+      };
+      pool = pool.filter((w) => !kept.includes(w));
+      if (!allowSameType) prefer((w) => !kept.some((other) => other.type === w.type));
+      prefer((w) => !own.includes(w));
     }
-    const drawn = draw(pool, indices.length, { allowDuplicates, randomInt });
+    const drawn = draw(pool, indices.length, { allowDuplicates, allowSameType, randomInt });
 
     const weapons = [...before];
     indices.forEach((playerIndex, i) => {

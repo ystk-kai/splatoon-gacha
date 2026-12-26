@@ -55,12 +55,12 @@ test('対象がちょうど人数分でも、並びは毎回同じにならな�
 });
 
 test('ブキ種の本数に関係なく、どのブキも同じ確率で出る', () => {
-  for (const [count, allowDuplicates] of [[1, false], [4, false], [4, true]]) {
+  for (const [count, options] of [[1, {}], [4, {}], [4, { allowSameType: true }], [4, { allowDuplicates: true }]]) {
     const counts = new Map(data.weapons.map((w) => [w.id, 0]));
     const rounds = 60_000 / count;
     const first = {};
     for (let i = 0; i < rounds; i++) {
-      const drawn = draw(data.weapons, count, { allowDuplicates });
+      const drawn = draw(data.weapons, count, options);
       for (const { id } of drawn) counts.set(id, counts.get(id) + 1);
       first[drawn[0].type] = (first[drawn[0].type] || 0) + 1;
     }
@@ -75,6 +75,22 @@ test('ブキ種の本数に関係なく、どのブキも同じ確率で出る',
 
 test('全ブキから 4 人分を重複なしで引くと、ブキ種が重ならない', () => {
   for (let i = 0; i < 2000; i++) assert.equal(new Set(draw(data.weapons, 4).map((w) => w.type)).size, 4);
+});
+
+test('同じブキ種を許すと重なることがあり、許さなければ偏った対象でも重ならない', () => {
+  const types = (pool, options) => new Set(draw(pool, 4, options).map((w) => w.type)).size;
+  const free = Array.from({ length: 500 }, () => draw(data.weapons, 4, { allowSameType: true }));
+  assert.ok(free.some((drawn) => new Set(drawn.map((w) => w.type)).size < 4));
+  assert.ok(free.every((drawn) => new Set(drawn).size === 4));
+
+  const of = (type, n) => data.weapons.filter((w) => w.type === type).slice(0, n);
+  const skewed = [...of('shooter', 40), ...of('brush', 1), ...of('roller', 2), ...of('charger', 1)];
+  const two = [...of('shooter', 40), ...of('brush', 1)];
+  for (let i = 0; i < 500; i++) {
+    assert.equal(types(skewed), 4);
+    assert.equal(types(two), 2, 'ブキ種が足りないときは、あるだけ散らす');
+    assert.equal(new Set(draw(two, 4)).size, 4);
+  }
 });
 
 test('入手に条件があるブキは、条件ごとにまとめて省ける', () => {

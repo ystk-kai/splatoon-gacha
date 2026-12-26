@@ -183,6 +183,8 @@ function Dashboard() {
               ))}
               <p className="note">切ると抽選に出ません。手で決めるときは選べます。</p>
             </fieldset>
+            <Switch label="同じブキ種の重複を許可" hint={settings.allowDuplicates ? '同じブキの重複を許可している間は、ブキ種も重なります' : '切ると、全員のブキ種をなるべく分けます'}
+              checked={settings.allowSameType || settings.allowDuplicates} disabled={settings.allowDuplicates} onChange={(allowSameType) => update({ allowSameType })} />
             <Switch label="同じブキの重複を許可" checked={settings.allowDuplicates} onChange={(allowDuplicates) => update({ allowDuplicates })} />
           </section>
 

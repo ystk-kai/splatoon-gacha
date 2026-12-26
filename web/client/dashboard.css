@@ -79,6 +79,8 @@ input.player-name:hover, input.player-name:focus { background: var(--panel); bor
 .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--control-line); transition: transform .12s; }
 .switch input:checked { background: var(--ink); border-color: var(--ink); }
 .switch input:checked::after { background: var(--on-ink); transform: translateX(20px); }
+.switch:has(:disabled), .switch input:disabled { cursor: default; }
+.switch input:disabled { opacity: .5; }
 .unlocks .switch { margin-bottom: 10px; }
 .checks { display: grid; grid-template-columns: 1fr 1fr; }
 .checks legend { grid-column: 1 / -1; }

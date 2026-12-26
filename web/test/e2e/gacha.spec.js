@@ -251,3 +251,21 @@ test('抜けた人だけを外すと、残った人の名前とブキはその�
   await expect(cards.nth(3).getByRole('textbox')).toHaveValue('B');
   await expect(widget.locator('.player')).toHaveText(['A', 'C', 'D']);
 });
+
+test('同じブキ種の重複は切り替えて保存でき、同じブキを許す間は入ったまま動かせない', async ({ page, request }) => {
+  await request.post('/api/settings', { data: { allowSameType: false, allowDuplicates: false } });
+  await page.goto('/dashboard');
+  const sameType = page.getByRole('switch', { name: /^同じブキ種の重複を許可/ });
+  const sameWeapon = page.getByRole('switch', { name: '同じブキの重複を許可', exact: true });
+  await expect(sameType).not.toBeChecked();
+  await sameWeapon.check();
+  await expect(sameType).toBeChecked();
+  await expect(sameType).toBeDisabled();
+  await sameWeapon.uncheck();
+  await expect(sameType).not.toBeChecked();
+  await sameType.check();
+  await expect.poll(async () => (await (await request.get('/api/state')).json()).settings.allowSameType).toBe(true);
+  await page.reload();
+  await expect(sameType).toBeChecked();
+  await request.post('/api/settings', { data: { allowSameType: false } });
+});
