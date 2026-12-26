@@ -11,7 +11,7 @@ const { createGachaService } = require('./application/gacha-service');
 const { createHub } = require('./http/hub');
 const { createGuard, publicGuard } = require('./http/guard');
 const { renderPage } = require('./http/pages');
-const { bundleClient, toAssets } = require('./http/build-assets');
+const { buildId, bundleClient, toAssets } = require('./http/build-assets');
 
 const STATUS = { busy: 409, nothing_to_redraw: 409, not_enough_weapons: 422, empty_pool: 422 };
 
@@ -53,9 +53,10 @@ function createApp({
     const { viewerEnabled, allowedGachaModes, playerCount } = settings.get();
     return { enabled: viewerEnabled, allowedGachaModes, playerCount, gacha: viewerEnabled ? gacha.getState() : null };
   };
+  const build = buildId(assets);
   const displayState = () => {
-    const { overlayEnabled, widgetEnabled, skipAnimation } = settings.get();
-    return { overlayEnabled, widgetEnabled, skipAnimation };
+    const { overlayEnabled, widgetEnabled, skipAnimation, playerCount } = settings.get();
+    return { overlayEnabled, widgetEnabled, skipAnimation, playerCount, build };
   };
 
   function publish() {
@@ -123,7 +124,7 @@ function createApp({
       });
     });
     const page = (name) => async (request, reply) =>
-      reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(renderPage(name, { cdnBaseUrl }));
+      reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(renderPage(name, { cdnBaseUrl, build }));
 
     server.get('/viewer', page('viewer'));
     server.post('/api/viewer/gacha', async (request) => {

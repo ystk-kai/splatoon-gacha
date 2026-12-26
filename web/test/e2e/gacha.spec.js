@@ -88,3 +88,21 @@ for (const width of [360, 768, 1280]) {
     }
   });
 }
+
+test('サーバーが新しい版になったら、開いたままの OBS の画面が 1 回だけ読み直す', async ({ context, app }) => {
+  for (const name of ['overlay', 'widget']) {
+    const page = await context.newPage();
+    // 1 回目だけ、前の版の画面だったことにする
+    await page.addInitScript(() => {
+      const loads = Number(sessionStorage.loads || 0) + 1;
+      sessionStorage.loads = loads;
+      document.addEventListener('readystatechange', () => { if (loads === 1) document.documentElement.dataset.build = 'old'; }, { once: true });
+    });
+    await page.goto(`/${name}`);
+    await page.waitForFunction(() => sessionStorage.loads === '2');
+    await expect.poll(() => app.control.inject('/health').then((r) => r.json().clients[name])).toBe(1);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => sessionStorage.loads)).toBe('2');
+    await page.close();
+  }
+});

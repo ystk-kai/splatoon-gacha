@@ -120,7 +120,8 @@ test('オーバーレイに結果が届き、完了の知らせで全画面に�
   const { port, call, socket } = await setup(t);
   const overlay = socket(port, 'overlay');
   const widget = socket(port, 'widget');
-  await Promise.all([overlay.until((m) => m.type === 'display'), widget.until((m) => m.type === 'display')]);
+  const [display] = await Promise.all([overlay.until((m) => m.type === 'display'), widget.until((m) => m.type === 'display')]);
+  assert.equal(display.data.playerCount, 1, 'オーバーレイは、溜めの前に人数を知っておく');
   const { json } = await call(port, '/api/gacha', { body: {} });
   const shown = await overlay.until((m) => m.type === 'gacha-result');
   assert.equal(shown.data.gachaId, json.gachaId);

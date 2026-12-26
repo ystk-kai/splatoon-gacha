@@ -1,4 +1,8 @@
-import { connect, element, weaponIcon } from './shared.js';
+import { INKS } from './overlay/palette.js';
+import { connect, element, inkMask, weaponIcon } from './shared.js';
+
+// 出し続ける表示なので、何人目かで色を固定する
+const COLORS = [INKS.tangerine, INKS.cyan, INKS.magenta, INKS.lime];
 
 const slots = document.getElementById('slots');
 let enabled = false;
@@ -11,8 +15,13 @@ function render() {
   if (slots.hidden) return;
   slots.replaceChildren(...result.weapons.map((weapon, i) => {
     const spinning = loading && (loading.length === 0 || loading.includes(i));
-    const picture = spinning ? element('div', 'spinner') : weaponIcon(weapon);
-    return element('div', 'slot', element('div', 'picture', picture), element('div', 'player', names[i] || `Player ${i + 1}`));
+    const splat = element('div', 'splat');
+    inkMask(splat, i);
+    const art = weaponIcon(weapon);
+    art.className = 'art';
+    const slot = element('div', spinning ? 'slot is-spinning' : 'slot', splat, art, element('div', 'player', names[i] || `Player ${i + 1}`));
+    slot.style.setProperty('--ink-base', COLORS[i % COLORS.length].base);
+    return slot;
   }));
 }
 

@@ -1,5 +1,6 @@
 // web/client を束ねた JS・CSS。外部の CDN には頼らない。
 
+const { createHash } = require('crypto');
 const path = require('path');
 const { PAGES } = require('./pages');
 
@@ -33,4 +34,11 @@ function toAssets(files) {
   ]));
 }
 
-module.exports = { bundleClient, toAssets };
+/** 画面の中身が変わると変わる印。開いたままの画面が、古いことに気付くために使う。 */
+function buildId(assets) {
+  const hash = createHash('sha256');
+  for (const name of [...assets.keys()].sort()) hash.update(name).update(assets.get(name).body);
+  return hash.digest('hex').slice(0, 12);
+}
+
+module.exports = { bundleClient, buildId, toAssets };

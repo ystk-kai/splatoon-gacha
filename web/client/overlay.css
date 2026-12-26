@@ -1,22 +1,43 @@
 @import './base.css';
 
-html, body { height: 100%; background: transparent; overflow: hidden; }
-#ink { position: fixed; inset: 0; }
-.splash { position: absolute; translate: -50% -50%; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; animation: splash ease-out both; will-change: transform, opacity; }
-@keyframes splash {
-  from { transform: scale(.2); opacity: 0; }
-  30% { transform: scale(1); opacity: 1; }
-  to { transform: scale(2.4); opacity: 0; }
+/* 演出の時間は overlay/timeline.js、インクの色は overlay/palette.js で決める。ここは止まった形だけを持つ。 */
+:root {
+  --die-cut: #fff; /* ブキの絵と同じ、ステッカーの白いフチ */
+  --shade: rgb(10 8 18 / .62);
 }
-#stage { position: fixed; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 34vw)); place-content: center; gap: 1.5vmin; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
-#stage[data-count='1'] { grid-template-columns: minmax(0, 40vw); }
-#stage.is-visible { visibility: visible; opacity: 1; transition: opacity .2s; }
-.card { min-width: 0; padding: 2vmin 2.5vmin; text-align: center; background: rgb(22 19 31 / .9); border-bottom: .8vmin solid var(--ink); border-radius: 1.6vmin; animation: arrive .4s ease-out both; }
-.card:last-child:nth-child(3) { grid-column: 1 / -1; justify-self: center; width: 34vw; }
-@keyframes arrive { from { transform: translateY(4vmin); opacity: 0; } }
-.card p, .card h2 { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
-.card .player { font-size: 3vmin; color: var(--ink-text); }
-.card img { width: 20vmin; height: 20vmin; object-fit: contain; }
-.card .weapon { font-size: 4vmin; font-weight: 400; }
-.card .kit { font-size: 2.2vmin; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+html, body { height: 100%; background: transparent; overflow: hidden; }
+
+/* 周りを落として、中央へ目を向けさせる。ゆっくり変わるので明滅にはならない */
+body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 18%, var(--shade) 100%); opacity: 0; transition: opacity .5s; }
+body.is-tense::before { opacity: 1; transition: opacity 1.4s; }
+
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; }
+/* 装飾フォントに無い漢字は、太い書体で補う */
+#stage { position: fixed; inset: 0; visibility: hidden; line-break: strict; font-family: Splatoon, 'Yu Gothic', var(--font-body); font-weight: 700; font-synthesis: none; }
+#stage.is-visible { visibility: visible; }
+
+/* 中心はブキの絵の中心。退場のとき、インクと同じ点を軸に回る */
+.card { position: absolute; width: var(--card-width); text-align: center; transform-origin: 50% calc(var(--art) / 2); --tilt: -3deg; --lean: calc(-7deg * var(--steep, 1)); }
+.card:nth-child(even) { --tilt: 2.4deg; --lean: calc(5deg * var(--steep, 1)); }
+.card p, .card h2 { margin: 0; overflow-wrap: anywhere; }
+
+.splat { position: absolute; left: 50%; top: calc(var(--art) / 2); width: calc(var(--art) * 1.7); height: calc(var(--art) * 1.7); margin: calc(var(--art) * -.85); background: var(--ink-base); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.art { position: relative; display: block; width: var(--art); height: var(--art); margin: 0 auto; object-fit: contain; }
+.is-inked .splat { display: none; }
+.is-inked .is-painted .art { visibility: hidden; }
+
+.player { position: absolute; left: calc(50% - var(--art) * .66); top: calc(var(--art) * -.06); padding: .24em .8em .28em .7em; font-size: var(--player-size); line-height: 1.25; color: var(--ground); background: var(--die-cut); clip-path: polygon(0 9%, 98.5% 0, 100% 90%, 1.2% 100%); transform: rotate(var(--lean)); }
+.label { position: relative; margin-top: calc(var(--art) * -.17); }
+
+/* 文字の形に切り抜いたステッカー。同じ文字を 2 枚、太いフチだけにして後ろへ敷く */
+.weapon { position: relative; isolation: isolate; display: inline-block; font-size: var(--name-size); font-weight: inherit; line-height: 1.2; color: var(--die-cut); transform: rotate(var(--tilt)); }
+.weapon::before, .weapon::after { content: attr(data-text); position: absolute; inset: 0; z-index: -1; }
+.weapon::before { z-index: -2; color: var(--die-cut); -webkit-text-stroke: .36em var(--die-cut); }
+.weapon::after { color: var(--ground); -webkit-text-stroke: .21em var(--ground); text-shadow: 0 0 .07em var(--ground); }
+
+.card .kit { display: flex; justify-content: center; gap: 1.1em; width: fit-content; margin: .5em auto 0; padding: .34em 1.3em .36em 1.1em; font-size: var(--kit-size); line-height: 1.4; color: var(--text); background: var(--ground); clip-path: polygon(.6% 0, 100% 7%, 99.2% 100%, 0 94%); transform: rotate(var(--tilt)); }
+.kit-item { display: inline-flex; align-items: center; gap: .35em; }
+.kit-item img { width: 1.6em; height: 1.6em; object-fit: contain; }
+
+/* 幅を測る間だけ、折り返さない */
+.is-measuring .weapon, .is-measuring .player, .is-measuring .kit { white-space: nowrap; }

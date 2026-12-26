@@ -1,4 +1,4 @@
-const imageBase = document.documentElement.dataset.imageBase || '';
+const { imageBase = '', build } = document.documentElement.dataset;
 
 export const imageUrl = (path) => `${imageBase}/images/${path}`;
 export const weaponImage = (weapon) => imageUrl(`weapons/${weapon.id}.png`);
@@ -17,7 +17,12 @@ export function connect(role, { onMessage, onStatus = () => {} }) {
       attempt = 0;
       onStatus('connected');
     };
-    socket.onmessage = (event) => onMessage(JSON.parse(event.data));
+    socket.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      // OBS は同じページを開き続ける。サーバーが新しい版になったら、画面も新しくする
+      if (message.type === 'display' && message.data.build !== build) location.reload();
+      else onMessage(message);
+    };
     socket.onclose = () => {
       if (stopped) return;
       onStatus('reconnecting');
@@ -66,4 +71,11 @@ export function weaponIcon(weapon) {
   image.src = weaponImage(weapon);
   image.alt = '';
   return image;
+}
+
+/** node をインクの染みの形に切り抜く。隣り合うものは違う形にする。 */
+export function inkMask(node, index) {
+  const mask = `url("${imageUrl(`ink_${String((index * 5) % 12 + 1).padStart(3, '0')}.svg`)}")`;
+  node.style.webkitMaskImage = mask;
+  node.style.maskImage = mask;
 }
