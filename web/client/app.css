@@ -61,7 +61,7 @@ input[type=text], input[type=search], select { width: 100%; min-height: 44px; pa
 .weapon-dialog[open] { display: grid; grid-template-rows: auto 1fr auto; }
 .weapon-dialog::backdrop { background: rgb(0 0 0 / .7); }
 .weapon-dialog header, .weapon-dialog footer { padding: 16px; }
-.weapon-dialog footer { border-top: 1px solid var(--line); text-align: right; }
+.weapon-dialog footer { text-align: right; }
 .dialog-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .dialog-tools input { flex: 1 1 240px; }
 .weapon-list { overflow-y: auto; padding: 0 16px 16px; }
